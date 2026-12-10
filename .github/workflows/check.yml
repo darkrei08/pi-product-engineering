@@ -1,0 +1,57 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check whitespace and line endings
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -n "$PR_BASE_SHA" ]; then
+            BASE="$PR_BASE_SHA"
+          elif [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            BASE="$PUSH_BEFORE_SHA"
+          else
+            BASE="$(git rev-list --max-parents=0 HEAD)"
+          fi
+          if [ "$BASE" = "$(git rev-parse HEAD)" ]; then
+            # First push of a root commit: BASE..HEAD is empty, check the root tree.
+            git diff-tree --check --root -r HEAD
+          elif [ -n "$PR_BASE_SHA" ]; then
+            # PR: three-dot diff compares merge-base..HEAD, so changes that
+            # landed on the base branch alone are not attributed to the PR.
+            git diff --check "$BASE...HEAD"
+          else
+            git diff --check "$BASE..HEAD"
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # No test suite exists yet; when one lands, run it here (`npm test`)
+      # in the same change that adds the scripts.
+      - name: Verify package tarball
+        run: npm pack --dry-run

@@ -1,0 +1,14 @@
+# --- ai-memory-kit: ephemeral, regenerable local state (never committed) ---
+.atl/
+.codegraph/
+*.local
+.env.local
+# NOTE: `.engram/` (the committed sync chunks) is intentionally NOT ignored.
+
+# Graphify knowledge graph (local, regenerable; rebuilt by git hooks)
+graphify-out/
+
+# Credentials and local runtime state (never commit)
+auth.json
+ha.json
+.env

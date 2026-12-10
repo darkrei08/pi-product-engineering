@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "chunks": [
+    {
+      "id": "0a0aeadb",
+      "created_by": "root",
+      "created_at": "2026-12-10T17:30:07.057650375Z",
+      "sessions": 1,
+      "memories": 1,
+      "prompts": 0
+    },
+    {
+      "id": "1866bdfe",
+      "created_by": "root",
+      "created_at": "2026-12-10T17:30:14.894031539Z",
+      "sessions": 1,
+      "memories": 1,
+      "prompts": 0
+    },
+    {
+      "id": "ed8cfbfe",
+      "created_by": "root",
+      "created_at": "2026-12-10T17:32:05.620051579Z",
+      "sessions": 1,
+      "memories": 1,
+      "prompts": 0
+    },
+    {
+      "id": "2b562999",
+      "created_by": "root",
+      "created_at": "2026-12-10T17:34:56.232446878Z",
+      "sessions": 1,
+      "memories": 1,
+      "prompts": 0
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+name: Release & Publish
+
+# Publication flow copied from pi-herdr-orchestration (.github/workflows/publish.yml)
+# and pi-model-fit (environment: npm-publish, skip if already published):
+# tag v* (or manual dispatch with a tag) -> verify tag == package version ->
+# GitHub Release from CHANGELOG.md -> npm trusted publishing (OIDC) with provenance.
+# One-time prerequisite on npmjs.com: configure this package's Trusted Publisher
+# as GitHub Actions, owner darkrei08, repository pi-product-engineering,
+# workflow publish.yml, environment npm-publish. No NPM_TOKEN secret is used.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish (e.g. v1.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: npm-publish
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      # npm trust requires npm 11.15+ for GitHub Actions OIDC publishing.
+      - name: Use npm with trusted publishing support
+        run: npm install --global 'npm@^11.15.0'
+
+      # No test suite exists yet; when one lands, replace the pack dry-run
+      # with `npm test` (and scripts/check.mjs if added), as in pi-herdr-orchestration.
+      - name: Verify package tarball
+        run: npm pack --dry-run
+
+      - name: Resolve Release Tag & Version
+        id: resolve-tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          PACKAGE=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            echo "error: a release tag is required (push a v* tag or dispatch with the tag input)" >&2
+            exit 1
+          fi
+          test "$TAG" = "v$VERSION" || {
+            echo "release tag $TAG does not match $PACKAGE version $VERSION" >&2
+            exit 1
+          }
+          # The checked-out code must be the tagged commit, not a branch
+          # that merely shares the tag name.
+          TAG_SHA=$(git rev-parse --verify "refs/tags/$TAG^{commit}") || {
+            echo "tag $TAG does not exist in this repository" >&2
+            exit 1
+          }
+          test "$(git rev-parse HEAD)" = "$TAG_SHA" || {
+            echo "checked out code is not the tagged commit $TAG" >&2
+            exit 1
+          }
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Whitespace-check every commit included in this release, not only
+      # the last one: previous tag..this tag, or root..this tag on first release.
+      - name: Check whitespace and line endings for the whole release
+        env:
+          TAG: ${{ steps.resolve-tag.outputs.tag }}
+        run: |
+          if PREV_TAG=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null); then
+            git diff --check "$PREV_TAG..$TAG"
+          else
+            ROOT_SHA=$(git rev-list --max-parents=0 "$TAG" | awk 'NR==1')
+            git diff-tree --check --root -r "$ROOT_SHA"
+            git diff --check "$ROOT_SHA..$TAG"
+          fi
+
+      - name: Extract Detailed Changelog for Tag
+        id: extract-changelog
+        env:
+          VERSION: ${{ steps.resolve-tag.outputs.version }}
+        run: |
+          CHANGELOG_FILE="CHANGELOG.md"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+
+          if [ -f "$CHANGELOG_FILE" ]; then
+            # Extract section for this version from CHANGELOG.md
+            awk -v ver="$VERSION" '
+              BEGIN { esc = ver; gsub(/\./, "\\.", esc); pat = "^## \\[" esc "\\]" }
+              $0 ~ pat { flag=1; next }
+              flag && /^## \[/ { flag=0 }
+              flag { print }
+            ' "$CHANGELOG_FILE" > "$NOTES_FILE"
+          fi
+
+          # Fallback to generated git notes if section is empty
+          if [ ! -s "$NOTES_FILE" ]; then
+            echo "### Detailed Commit Log" > "$NOTES_FILE"
+            git log -10 --pretty=format:"* %s (%h)" >> "$NOTES_FILE"
+          fi
+
+          echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure GitHub Release with Detailed Changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve-tag.outputs.tag }}
+          NOTES_FILE: ${{ steps.extract-changelog.outputs.notes_file }}
+        run: |
+          TITLE="$TAG: pi-product-engineering Release"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Creating GitHub Release for $TAG with detailed changelog"
+            gh release create "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE"
+          else
+            echo "Updating existing GitHub Release $TAG with detailed changelog"
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE"
+          fi
+
+      - name: Publish to npm with trusted publishing (OIDC)
+        run: |
+          PACKAGE="${{ steps.resolve-tag.outputs.package }}"
+          VERSION="${{ steps.resolve-tag.outputs.version }}"
+          if npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
+            echo "$PACKAGE@$VERSION is already published to npm; skipping."
+          else
+            echo "Publishing $PACKAGE@$VERSION to npm registry with GitHub OIDC..."
+            npm publish --access public --provenance
+            echo "Successfully published $PACKAGE@$VERSION to npm!"
+          fi
