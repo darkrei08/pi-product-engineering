@@ -3,7 +3,7 @@
 ## Open
 
 - [ ] Define product scope, tech stack, and repo layout; record them in `.ai/CONTEXT.md` and `.ai/conventions.md`.
-- [ ] First commit + push of the scaffold (`AGENTS.md`, `CONTRIBUTING.md`, `REVIEW_RULES.md`, `.gitattributes`, `.github/`, `docs/agents/`, `.ai/`, `.engram/`, `.gga`, `agents/gga-pi`, `.gitignore`, `.codex/`, `package.json`, `CHANGELOG.md`, `README.md`) - awaiting operator go-ahead. Note: the commit triggers the GGA pre-commit review and the graphify post-commit rebuild.
+- [x] First commit + push of the scaffold - done 2026-12-10 (`85a20b4` on `origin/dev`, GGA.STATUS PASSED after 10 review rounds).
 - [ ] Re-add OCI/GHCR publication (`.github/workflows/publish-oci.yml` + real `Dockerfile`) only when product code ships an image; removed before first commit as speculative placeholder per GGA review.
 
 ## Tech debt
