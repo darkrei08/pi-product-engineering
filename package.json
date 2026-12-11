@@ -1,6 +1,6 @@
 {
   "name": "pi-product-engineering",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Product and engineering work for the Pi ecosystem (scaffold; scope defined in .ai/CONTEXT.md).",
   "type": "module",
   "license": "MIT",

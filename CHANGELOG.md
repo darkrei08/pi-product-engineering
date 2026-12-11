@@ -5,6 +5,11 @@ Format follows the sections the publish workflow extracts (`## [x.y.z]` per rele
 
 ## [Unreleased]
 
+## [0.1.2]
+
+- Publish via GitHub Actions trusted publishing (OIDC) with provenance;
+  validates the npm Trusted Publisher configuration.
+
 ## [0.1.1]
 
 - First npm publication via GitHub Actions trusted publishing (OIDC, provenance).
