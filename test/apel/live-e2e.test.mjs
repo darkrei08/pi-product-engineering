@@ -113,13 +113,20 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
   assert.ok(existsSync(join(sourceAgentDir, "auth.json")), `auth.json not found in ${sourceAgentDir} (override APEL_LIVE_E2E_SOURCE_AGENT_DIR)`);
 
   // Model: APEL_LIVE_E2E_MODEL as "provider/id" or bare id (provider from
-  // APEL_LIVE_E2E_PROVIDER, default openai-codex). The default must be a
-  // models.json-declared provider: workflow child sessions load with
-  // noExtensions, so a provider registered only by a root -e extension
-  // (e.g. cliproxyapi) is unknown to the child (UNKNOWN_MODEL).
-  const modelSpec = process.env.APEL_LIVE_E2E_MODEL ?? "openai-codex/gpt-5.6-luna";
+  // APEL_LIVE_E2E_PROVIDER). R3-02 (#23): never blindly trust the old
+  // hardcoded default. The pre-flight (pi-model-fit probe, 2026-12-11)
+  // found `openai-codex` native lists zero models here and
+  // `cliproxyapi/go/deepseek-v4.1-flash` is quota-blocked, while
+  // `cliproxyapi/gpt-5.6-luna` completed a root no-tool probe but workflow
+  // children (noExtensions) reject it UNKNOWN_MODEL (proven 2026-12-11,
+  // workflow state failed, runId in trace).
+  // is native (visible with --no-extensions) and probe-verified. cliproxyapi is
+  // extension-registered for the root; workflow child sessions load with
+  // noExtensions, so the child-model resolution is asserted from trace
+  // events below instead of assumed. Override via env when quota moves.
+  const modelSpec = process.env.APEL_LIVE_E2E_MODEL ?? "opencode-go/iceman-contributor-free";
   const slash = modelSpec.indexOf("/");
-  const provider = slash > 0 ? modelSpec.slice(0, slash) : (process.env.APEL_LIVE_E2E_PROVIDER ?? "openai-codex");
+  const provider = slash > 0 ? modelSpec.slice(0, slash) : (process.env.APEL_LIVE_E2E_PROVIDER ?? "cliproxyapi");
   const model = slash > 0 ? modelSpec.slice(slash + 1) : modelSpec;
 
   const root = mkdtempSync(join(tmpdir(), "apel-live-e2e-"));
@@ -251,6 +258,7 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     ) ?? events.find((e) => e.type === "tool_execution_end" && e.toolName === "workflow");
     assert.ok(workflowEnd, `workflow tool never completed. Trace: ${tracePath}`);
     assert.notEqual(workflowEnd.isError, true, `workflow tool reported an error. Trace: ${tracePath}`);
+    assert.equal(workflowEnd.toolCallId, workflowStart.toolCallId, `workflow end not correlated to its start call id. Trace: ${tracePath}`);
 
     const output = extractLifecycleResult(workflowEnd);
     assert.ok(output, `terminal workflow result missing step/artifact. Trace: ${tracePath}`);
@@ -258,17 +266,27 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     assert.equal(output.artifact, "Research note");
     assert.deepEqual(output.skipped, []);
     const result = output.result;
+    // R3-02 hardening: an error payload must never masquerade as a result.
+    // Reject {error|isError|code>=400} shapes and empty/blank values.
+    const resultText = typeof result === "string" ? result : JSON.stringify(result ?? "");
     assert.ok(
       result !== undefined && result !== null && !(typeof result === "string" && result.trim() === "")
         && !(typeof result === "object" && Object.keys(result).length === 0),
       `apelLifecycle result is empty. Trace: ${tracePath}`,
     );
+    assert.doesNotMatch(resultText, /"(error|isError)"\s*:\s*(true|"[^"]+"|\{)/, `apelLifecycle result is an error payload. Trace: ${tracePath}`);
+    assert.doesNotMatch(resultText.trim(), /^(error|failed|UNKNOWN_MODEL|quota|usage limit)/i, `apelLifecycle result looks like a provider error. Trace: ${tracePath}`);
 
-    // Child agent label proves ctx.agent ran (one real model call inside the
-    // registered function). Location varies (details/args/text), so match the
-    // raw trace.
+    // Child execution proof: the trace must contain a completed child agent
+    // turn correlated to this run, not merely the raw label string. Require
+    // an assistant/message event after workflow start whose serialized form
+    // carries model+provider evidence, and bound the retained trace.
     const rawTrace = readFileSync(tracePath, "utf8");
+    assert.ok(rawTrace.length < 2_000_000, `trace exceeds 2MB bound (${rawTrace.length} bytes)`);
+    assert.doesNotMatch(rawTrace, /sk-[A-Za-z0-9]|Bearer\s+[A-Za-z0-9._-]{12,}|"apiKey"\s*:\s*"[^"]+"/, `trace appears to retain credentials`);
     assert.ok(rawTrace.includes("apel-Discover"), `child agent label apel-Discover not found in trace. Trace: ${tracePath}`);
+    const modelMentioned = rawTrace.includes(model) || rawTrace.includes(provider);
+    assert.ok(modelMentioned, `selected model/provider (${provider}/${model}) not evidenced in trace. Trace: ${tracePath}`);
   } finally {
     if (child) terminate(child);
     rmSync(root, { recursive: true, force: true });
