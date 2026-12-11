@@ -1,1 +1,38 @@
-{"task_id":"apel/geometry-fixture","max_checks":12,"checks":[{"id":"geometry/button-bounds","kind":"within_bounds","rect_ref":"rects.button","canvas_ref":"meta.size"},{"id":"geometry/card-bounds","kind":"within_bounds","rect_ref":"rects.card","canvas_ref":"meta.size"},{"id":"geometry/button-min","kind":"min_size","rect_ref":"rects.button","min_w":44,"min_h":16},{"id":"geometry/input-min","kind":"min_size","rect_ref":"rects.input","min_w":24,"min_h":16},{"id":"geometry/button-input-overlap","kind":"no_overlap","a_ref":"rects.button","b_ref":"rects.input"}]}
+{
+  "task_id": "apel/geometry-fixture",
+  "max_checks": 12,
+  "checks": [
+    {
+      "id": "geometry/button-bounds",
+      "kind": "within_bounds",
+      "rect_ref": "rects.button",
+      "canvas_ref": "meta.size"
+    },
+    {
+      "id": "geometry/card-bounds",
+      "kind": "within_bounds",
+      "rect_ref": "rects.card",
+      "canvas_ref": "meta.size"
+    },
+    {
+      "id": "geometry/button-min",
+      "kind": "min_size",
+      "rect_ref": "rects.button",
+      "min_w": 44,
+      "min_h": 16
+    },
+    {
+      "id": "geometry/input-min",
+      "kind": "min_size",
+      "rect_ref": "rects.input",
+      "min_w": 24,
+      "min_h": 16
+    },
+    {
+      "id": "geometry/button-input-overlap",
+      "kind": "no_overlap",
+      "a_ref": "rects.button",
+      "b_ref": "rects.input"
+    }
+  ]
+}

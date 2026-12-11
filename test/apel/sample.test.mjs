@@ -382,6 +382,54 @@ describe("apel/sample", () => {
     }
   });
 
+  test("verify malformed branches: required not 5, entries over 5, wrong source, unknown id, missing spot_check exit 2 SpecError, stdout empty", () => {
+    const base = capture5();
+    const values = ["#2563EB", "#FFFFFF", "#111827", "#2563EB", "#FFFFFF"];
+    const badRequired = fill(base, values);
+    badRequired.spot_check.required = 4;
+    const overEntries = fill(base, values);
+    overEntries.spot_check.entries.push({ ...overEntries.spot_check.entries[0], id: "v6" });
+    const wrongSource = fill(base, values);
+    wrongSource.spot_check.entries[0].source = "inferred";
+    const unknownId = fill(base, values);
+    unknownId.spot_check.entries[0].id = "ghost";
+    const missingSpotCheck = fill(base, values);
+    delete missingSpotCheck.spot_check;
+    const cases = [
+      () => runVerify(badRequired),
+      () => runVerify(overEntries),
+      () => runVerify(wrongSource),
+      () => runVerify(unknownId),
+      () => runVerify(missingSpotCheck),
+    ];
+    for (const make of cases) {
+      const r = make();
+      assert.equal(r.status, 2, r.stderr);
+      assert.equal(r.stdout.length, 0);
+      assert.match(r.stderr, /SpecError/);
+    }
+  });
+
+  test("capture duplicate control id exits 1 SpecError, stdout empty (capture mode maps errors to 1)", () => {
+    const spec = { controls: [
+      { id: "dup", role: "button", rect: RECT_BUTTON },
+      { id: "dup", role: "input", rect: RECT_INPUT },
+    ] };
+    const r = run(writePpm(makePixels()), "capture.ppm", spec);
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.stdout.length, 0);
+    assert.match(r.stderr, /duplicate control id/);
+  });
+
+  test("verify non-deterministic selection exits 2 SpecError, stdout empty", () => {
+    const annotated = fill(capture5(), ["#2563EB", "#FFFFFF", "#111827", "#2563EB", "#FFFFFF"]);
+    annotated.spot_check.entries[0].id = "v2";
+    const r = runVerify(annotated);
+    assert.equal(r.status, 2, r.stderr);
+    assert.equal(r.stdout.length, 0);
+    assert.match(r.stderr, /deterministic selection/);
+  });
+
   test("verify usage: flag with no file or two files exits 2 UsageError", () => {
     for (const args of [["--verify-spotcheck"], ["--verify-spotcheck", "a.json", "b.json"]]) {
       const r = spawnSync(process.execPath, [SAMPLER, ...args]);

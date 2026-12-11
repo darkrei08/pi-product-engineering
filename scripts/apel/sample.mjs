@@ -12,7 +12,6 @@
 // Spec JSON: {controls:[{id, role, rect:{x,y,w,h}, source?}]}; rects are
 // explicit caller inputs; the sampler only measures. A control the caller
 // marks source:"inferred" is never sampled and is listed under `inferred`.
-// Deferred follow-ups (not implemented here): geometry checks.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -150,6 +149,7 @@ function sampleControls(image, controls) {
   const sampled = [];
   const inferred = [];
   const errors = [];
+  const seenIds = new Set();
   const median = (values) => {
     values.sort((a, b) => a - b);
     return values[Math.floor(values.length / 2)];
@@ -158,6 +158,8 @@ function sampleControls(image, controls) {
     if (!control || typeof control.id !== "string" || !control.id) {
       fail("SpecError", "each control requires a non-empty string id");
     }
+    if (seenIds.has(control.id)) fail("SpecError", `duplicate control id "${control.id}"`);
+    seenIds.add(control.id);
     const { id, role, source } = control;
     if (source !== undefined && source !== "screenshot" && source !== "inferred") {
       fail("SpecError", `control "${id}" has unknown source "${source}"`);
@@ -217,6 +219,9 @@ function buildSpotCheck(sampled) {
 
 // Canonical uppercase #RRGGBB, or null. Mirrors grade.mjs parseHex (trim,
 // case-insensitive, #RGB expanded); deliberately not a shared refactor.
+// shortcut: deliberate duplication of grade.mjs parseHex keeps each script
+// standalone; upgrade to a shared internal module if the hex rules change
+// in more than one place or a third copy appears.
 function normalizeHex(value) {
   if (typeof value !== "string") return null;
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
@@ -240,8 +245,20 @@ function verifySpotCheck(capture) {
   const controlsById = new Map();
   if (Array.isArray(capture.controls)) {
     for (const c of capture.controls) {
-      if (c && typeof c === "object" && typeof c.id === "string") controlsById.set(c.id, c);
+      if (c && typeof c === "object" && typeof c.id === "string") {
+        if (controlsById.has(c.id)) fail("SpecError", `duplicate control id "${c.id}"`);
+        controlsById.set(c.id, c);
+      }
     }
+  }
+  // Recompute the deterministic selection from controls: the manifest must
+  // be exactly what the sampler would emit, not a human-picked subset.
+  const expectedIds = Array.isArray(capture.controls)
+    ? buildSpotCheck(capture.controls).entries.map((e) => e.id)
+    : [];
+  const actualIds = spot.entries.filter((e) => e && typeof e.id === "string").map((e) => e.id);
+  if (JSON.stringify(actualIds) !== JSON.stringify(expectedIds)) {
+    fail("SpecError", `spot_check entries must be the deterministic selection [${expectedIds.join(", ")}]; got [${actualIds.join(", ")}]`);
   }
   const seen = new Set();
   for (const entry of spot.entries) {

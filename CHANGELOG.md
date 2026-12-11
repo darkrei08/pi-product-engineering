@@ -5,6 +5,15 @@ Format follows the sections the publish workflow extracts (`## [x.y.z]` per rele
 
 ## [Unreleased]
 
+- APEL grader geometry kinds (#17): `within_bounds`, `min_size` and
+  `no_overlap` checks measured against artifact rects and canvas size.
+- APEL sampler spot-check (#18): capture output now emits a deterministic
+  5-token `spot_check` manifest; `--verify-spotcheck` mode verifies the
+  human-filled `human_hex` values against the measured hex.
+- APEL gated live e2e test (#19): `test/apel/live-e2e.test.mjs` proves
+  `apelLifecycle` execution with a real headless `pi` session; gated behind
+  `APEL_LIVE_E2E=1`, skipped by default.
+
 ## [0.1.2]
 
 - Publish via GitHub Actions trusted publishing (OIDC) with provenance;

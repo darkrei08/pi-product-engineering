@@ -16,8 +16,6 @@
 // Hidden-bar policy: grader thresholds stay out of the builder context; the
 // builder receives only failing check names needed to correct (Primitive 3),
 // never the threshold values to game.
-// Deferred follow-ups (not implemented here): the 5-token human
-// spot-check of Primitive 1 capture output.
 // Check kinds (each {id, kind, ...}):
 //   contrast      {fg|fg_ref, bg|bg_ref, min}  WCAG ratio, measured 2dp;
 //                 literal "#hex" or artifact path ref per side (one each).
@@ -216,10 +214,10 @@ function luminance([r, g, b]) {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-function contrastMeasured(fgRgb, bgRgb) {
+function contrastRatio(fgRgb, bgRgb) {
   const hi = Math.max(luminance(fgRgb), luminance(bgRgb));
   const lo = Math.min(luminance(fgRgb), luminance(bgRgb));
-  return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 function resolveColor(check, side, artifact) {
@@ -263,8 +261,9 @@ function gradeCheck(check, artifact, specDir) {
     const fg = resolveColor(check, "fg", artifact);
     const bg = resolveColor(check, "bg", artifact);
     if (!fg || !bg) return { ...base, measured: null, threshold: check.min, pass: false };
-    const measured = contrastMeasured(fg, bg);
-    return { ...base, measured, threshold: check.min, pass: measured >= check.min };
+    const ratio = contrastRatio(fg, bg);
+    const measured = Math.round(ratio * 100) / 100;
+    return { ...base, measured, threshold: check.min, pass: ratio >= check.min };
   }
   if (check.kind === "token_equals") {
     const actual = lookupPath(artifact, check.ref);

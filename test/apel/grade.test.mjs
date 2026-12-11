@@ -200,6 +200,16 @@ describe("apel/grade", () => {
     assert.equal(byId(r.report, "contrast/literal").pass, true);
   });
 
+  test("contrast compares the unrounded ratio, reports rounded: #767676 on #FFFFFF ratio 4.5422 rounds 4.54 but passes min 4.541", () => {
+    const r = runTempSpec(JSON.stringify({
+      task_id: "apel/contrast-boundary",
+      checks: [{ id: "contrast/boundary", kind: "contrast", fg: "#767676", bg: "#FFFFFF", min: 4.541 }],
+    }));
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(byId(r.report, "contrast/boundary").measured, 4.54);
+    assert.equal(byId(r.report, "contrast/boundary").pass, true);
+  });
+
   test("geometry pass fixture: exit 0, bounds 0, slack 4/4, overlap 0", () => {
     const r = runFixture("geometry-pass");
     assert.equal(r.status, 0, r.stderr);
