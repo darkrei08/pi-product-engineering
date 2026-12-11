@@ -16,8 +16,8 @@
 // Hidden-bar policy: grader thresholds stay out of the builder context; the
 // builder receives only failing check names needed to correct (Primitive 3),
 // never the threshold values to game.
-// Deferred follow-ups (not implemented here): geometry checks, and the
-// 5-token human spot-check of Primitive 1 capture output.
+// Deferred follow-ups (not implemented here): the 5-token human
+// spot-check of Primitive 1 capture output.
 // Check kinds (each {id, kind, ...}):
 //   contrast      {fg|fg_ref, bg|bg_ref, min}  WCAG ratio, measured 2dp;
 //                 literal "#hex" or artifact path ref per side (one each).
@@ -28,7 +28,22 @@
 //   present       {pattern, in}  regex must match a text file; `in` is
 //                 resolved relative to the spec file's directory.
 //   absent        {pattern, in}  regex must not match that file.
-// For present/absent, measured is the match count and threshold is 1/0.
+//   within_bounds {rect_ref, canvas_ref}  total overflow px over the
+//                 canvas rect; measured === 0 passes. Rect and canvas are
+//                 artifact dot-path refs: rect {x, y, w, h} integers with
+//                 w, h > 0, canvas {width, height} positive integers
+//                 (the sampler meta.size shape).
+//   min_size      {rect_ref, min_w, min_h}  slack min(w-min_w, h-min_h);
+//                 measured >= 0 passes (negative = worst shortfall).
+//   no_overlap    {a_ref, b_ref}  overlap area px^2; measured === 0
+//                 passes. Edge/corner touching has overlap 0.
+//                 Geometry checks read rect objects from the artifact via
+//                 the same dot-path/id lookup, e.g. a standalone artifact
+//                 {meta: {size: {width, height}}, rects: [{id, x, y, w, h}]}.
+//                 A missing/invalid rect or canvas is an artifact value
+//                 failure (measured null, pass false, exit 1), not a
+//                 SpecError. For present/absent, measured is the match
+//                 count and threshold is 1/0.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -37,7 +52,7 @@ import { fail } from "./internal/text-png.mjs";
 const USAGE = "usage: node scripts/apel/grade.mjs --spec <grader.json> [--artifact <artifact.json>] [--out <report.json>]";
 const DEFAULT_MAX_CHECKS = 12;
 const HARD_MAX_CHECKS = 12;
-const KINDS = new Set(["contrast", "token_equals", "present", "absent"]);
+const KINDS = new Set(["contrast", "token_equals", "present", "absent", "within_bounds", "min_size", "no_overlap"]);
 const FORBIDDEN_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
 
 function parseArgs(argv) {
@@ -141,6 +156,22 @@ function validateSpec(spec) {
       if (typeof check.equals === "number" && !Number.isFinite(check.equals)) {
         fail("SpecError", `check "${id}" requires equals to be finite`);
       }
+    } else if (kind === "within_bounds") {
+      validRef(check.rect_ref, id, "rect_ref");
+      validRef(check.canvas_ref, id, "canvas_ref");
+    } else if (kind === "min_size") {
+      validRef(check.rect_ref, id, "rect_ref");
+      for (const field of ["min_w", "min_h"]) {
+        if (!Number.isInteger(check[field]) || check[field] <= 0) {
+          fail("SpecError", `check "${id}" field "${field}" must be a positive integer, got ${JSON.stringify(check[field])}`);
+        }
+      }
+    } else if (kind === "no_overlap") {
+      validRef(check.a_ref, id, "a_ref");
+      validRef(check.b_ref, id, "b_ref");
+      if (check.a_ref === check.b_ref) {
+        fail("SpecError", `check "${id}" fields "a_ref" and "b_ref" must differ`);
+      }
     } else {
       if (typeof check.pattern !== "string" || !check.pattern) {
         fail("SpecError", `check "${id}" requires a non-empty string pattern`);
@@ -197,9 +228,32 @@ function resolveColor(check, side, artifact) {
   return parseHex(value);
 }
 
+function rectOf(artifact, ref) {
+  if (artifact === null) return null;
+  const v = lookupPath(artifact, ref);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const { x, y, w, h } = v;
+  if (![x, y, w, h].every(Number.isInteger) || w <= 0 || h <= 0) return null;
+  return { x, y, w, h };
+}
+
+function canvasOf(artifact, ref) {
+  if (artifact === null) return null;
+  const v = lookupPath(artifact, ref);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const { width, height } = v;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) return null;
+  return { width, height };
+}
+
 function needsArtifact(checks) {
   return checks.some(
-    (c) => c.kind === "token_equals" || (c.kind === "contrast" && (c.fg_ref !== undefined || c.bg_ref !== undefined)),
+    (c) =>
+      c.kind === "token_equals" ||
+      c.kind === "within_bounds" ||
+      c.kind === "min_size" ||
+      c.kind === "no_overlap" ||
+      (c.kind === "contrast" && (c.fg_ref !== undefined || c.bg_ref !== undefined)),
   );
 }
 
@@ -220,6 +274,32 @@ function gradeCheck(check, artifact, specDir) {
       threshold: check.equals,
       pass: actual === check.equals,
     };
+  }
+  if (check.kind === "within_bounds") {
+    const rect = rectOf(artifact, check.rect_ref);
+    const canvas = canvasOf(artifact, check.canvas_ref);
+    if (!rect || !canvas) return { ...base, measured: null, threshold: 0, pass: false };
+    const measured =
+      Math.max(0, -rect.x) +
+      Math.max(0, -rect.y) +
+      Math.max(0, rect.x + rect.w - canvas.width) +
+      Math.max(0, rect.y + rect.h - canvas.height);
+    return { ...base, measured, threshold: 0, pass: measured === 0 };
+  }
+  if (check.kind === "min_size") {
+    const rect = rectOf(artifact, check.rect_ref);
+    if (!rect) return { ...base, measured: null, threshold: 0, pass: false };
+    const measured = Math.min(rect.w - check.min_w, rect.h - check.min_h);
+    return { ...base, measured, threshold: 0, pass: measured >= 0 };
+  }
+  if (check.kind === "no_overlap") {
+    const a = rectOf(artifact, check.a_ref);
+    const b = rectOf(artifact, check.b_ref);
+    if (!a || !b) return { ...base, measured: null, threshold: 0, pass: false };
+    const overlapW = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const overlapH = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    const measured = Math.max(0, overlapW) * Math.max(0, overlapH);
+    return { ...base, measured, threshold: 0, pass: measured === 0 };
   }
   // present / absent. NOTE: patterns come from the grader spec, which lives
   // outside the builder context (Primitive 2); no runtime guard needed here.
