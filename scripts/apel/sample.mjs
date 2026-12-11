@@ -4,11 +4,15 @@
 // (WCF900905/screenshot-to-design-system, MIT; see NOTICES.md), rewritten in
 // Node stdlib with per-channel median instead of the upstream center pixel.
 // Usage: node scripts/apel/sample.mjs <image> <spec.json>
+//        node scripts/apel/sample.mjs --verify-spotcheck <annotated-capture.json>
+// The capture output carries a deterministic 5-token `spot_check` manifest
+// (human_hex left null); a human fills human_hex from the screenshot, then
+// --verify-spotcheck compares it against the measured hex values
+// (exit 0 pass / 1 fail / 2 usage or malformed input).
 // Spec JSON: {controls:[{id, role, rect:{x,y,w,h}, source?}]}; rects are
 // explicit caller inputs; the sampler only measures. A control the caller
 // marks source:"inferred" is never sampled and is listed under `inferred`.
-// Deferred follow-ups (not implemented here): geometry checks, and the
-// 5-token human spot-check of measured tokens against the screenshot.
+// Deferred follow-ups (not implemented here): geometry checks.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -200,8 +204,104 @@ function sampleControls(image, controls) {
   return { sampled, inferred, errors };
 }
 
+function buildSpotCheck(sampled) {
+  const eligible = sampled.filter((c) => c.source === "screenshot" && c.hex !== null && !c.clipped);
+  const n = eligible.length;
+  const picked = n >= 5 ? [0, 1, 2, 3, 4].map((i) => eligible[Math.round(i * (n - 1) / 4)]) : eligible;
+  return {
+    required: 5,
+    complete: n >= 5,
+    entries: picked.map((c) => ({ id: c.id, role: c.role, hex: c.hex, rgb: c.rgb, source: "screenshot", human_hex: null })),
+  };
+}
+
+// Canonical uppercase #RRGGBB, or null. Mirrors grade.mjs parseHex (trim,
+// case-insensitive, #RGB expanded); deliberately not a shared refactor.
+function normalizeHex(value) {
+  if (typeof value !== "string") return null;
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  return "#" + h.toUpperCase();
+}
+
+function verifySpotCheck(capture) {
+  if (!capture || typeof capture !== "object" || Array.isArray(capture)) {
+    fail("SpecError", "annotated capture must be a JSON object");
+  }
+  const spot = capture.spot_check;
+  if (!spot || typeof spot !== "object" || Array.isArray(spot)) {
+    fail("SpecError", "annotated capture requires a spot_check object");
+  }
+  if (spot.required !== 5) fail("SpecError", `spot_check.required must be 5, got ${JSON.stringify(spot.required)}`);
+  if (!Array.isArray(spot.entries) || spot.entries.length > 5) {
+    fail("SpecError", "spot_check.entries must be an array of at most 5 entries");
+  }
+  const controlsById = new Map();
+  if (Array.isArray(capture.controls)) {
+    for (const c of capture.controls) {
+      if (c && typeof c === "object" && typeof c.id === "string") controlsById.set(c.id, c);
+    }
+  }
+  const seen = new Set();
+  for (const entry of spot.entries) {
+    if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !entry.id) {
+      fail("SpecError", "each spot_check entry requires a non-empty string id");
+    }
+    if (seen.has(entry.id)) fail("SpecError", `duplicate spot_check entry id "${entry.id}"`);
+    seen.add(entry.id);
+    if (!normalizeHex(entry.hex)) fail("SpecError", `spot_check entry "${entry.id}" has an invalid measured hex`);
+    if (entry.source !== "screenshot") fail("SpecError", `spot_check entry "${entry.id}" source must be "screenshot"`);
+    const control = controlsById.get(entry.id);
+    if (!control) fail("SpecError", `spot_check entry "${entry.id}" is absent from controls`);
+    if (entry.hex !== control.hex) {
+      fail("SpecError", `spot_check entry "${entry.id}" hex ${JSON.stringify(entry.hex)} does not match controls hex ${JSON.stringify(control.hex)}`);
+    }
+  }
+  let matched = 0, mismatched = 0, unverified = 0;
+  const results = spot.entries.map((entry) => {
+    const expectedHex = normalizeHex(entry.hex);
+    const humanHex = normalizeHex(entry.human_hex);
+    let pass = false;
+    if (humanHex === null) unverified++;
+    else if (humanHex === expectedHex) { matched++; pass = true; }
+    else mismatched++;
+    return { id: entry.id, expected_hex: expectedHex, human_hex: humanHex, pass };
+  });
+  const verdict = matched === 5 && mismatched === 0 && unverified === 0 ? "pass" : "fail";
+  return { verdict, required: 5, matched, mismatched, unverified, results };
+}
+
+function mainVerifySpotCheck(args) {
+  try {
+    if (args.length !== 1) {
+      fail("UsageError", "usage: node scripts/apel/sample.mjs --verify-spotcheck <annotated-capture.json>");
+    }
+    let text;
+    try {
+      text = readFileSync(args[0], "utf8");
+    } catch {
+      fail("SpecError", `cannot read annotated capture file "${args[0]}"`);
+    }
+    let capture;
+    try {
+      capture = JSON.parse(text);
+    } catch (err) {
+      fail("SpecError", `annotated capture file "${args[0]}" is not valid JSON: ${err.message}`);
+    }
+    const report = verifySpotCheck(capture);
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.exitCode = report.verdict === "pass" ? 0 : 1;
+  } catch (err) {
+    console.error(`apel/sample: ${err.message}`);
+    process.exitCode = 2;
+  }
+}
+
 function main() {
-  const [imagePath, specPath, ...extra] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  if (args[0] === "--verify-spotcheck") { mainVerifySpotCheck(args.slice(1)); return; }
+  const [imagePath, specPath, ...extra] = args;
   if (!imagePath || !specPath || extra.length > 0) {
     console.error("usage: node scripts/apel/sample.mjs <image> <spec.json>");
     process.exitCode = 2;
@@ -223,6 +323,7 @@ function main() {
     const out = {
       meta: { source_image: basename(imagePath), size: { width: image.width, height: image.height }, sampler: "apel/sample/1" },
       controls: sampled,
+      spot_check: buildSpotCheck(sampled),
       inferred,
       errors,
     };

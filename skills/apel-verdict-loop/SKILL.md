@@ -32,8 +32,12 @@ Build the context pack once per loop, before any judging:
 3. Own design-system tokens.
 4. Primitive 1 capture, when measured tokens are needed:
    `node scripts/apel/sample.mjs <image> <spec.json>` produces
-   per-control measured tokens (`source: screenshot`); inferred tokens
-   stay listed separately and are never presented as measured.
+   per-control measured tokens (`source: screenshot`) plus a deterministic
+   5-token `spot_check` manifest; inferred tokens stay listed separately
+   and are never presented as measured. A human sets each entry's
+   `human_hex` from the screenshot (sampler emits `null`); then
+   `node scripts/apel/sample.mjs --verify-spotcheck <annotated-capture.json>`
+   verifies the annotations (exit 0 pass / 1 fail / 2 malformed).
 5. Primitive 2 grader report:
    `node scripts/apel/grade.mjs --spec <grader.json> --artifact <artifact.json> --out <report.json>`
    (exit 0 pass / 1 fail / 2 usage error).
