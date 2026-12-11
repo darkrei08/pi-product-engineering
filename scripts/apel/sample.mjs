@@ -7,16 +7,15 @@
 // Spec JSON: {controls:[{id, role, rect:{x,y,w,h}, source?}]}; rects are
 // explicit caller inputs; the sampler only measures. A control the caller
 // marks source:"inferred" is never sampled and is listed under `inferred`.
+// Deferred follow-ups (not implemented here): geometry checks, and the
+// 5-token human spot-check of measured tokens against the screenshot.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { inflateSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
+import { crc32, fail, paeth } from "./internal/text-png.mjs";
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-
-function fail(name, message) {
-  throw new Error(`${name}: ${message}`);
-}
 
 function decodePpm(buf) {
   let pos = 0;
@@ -47,26 +46,6 @@ function decodePpm(buf) {
   const need = width * height * 3;
   if (buf.length - pos < need) fail("CorruptPpm", `raster truncated: need ${need} bytes, have ${buf.length - pos}`);
   return { width, height, rgb: new Uint8Array(buf.subarray(pos, pos + need)) };
-}
-
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-function paeth(a, b, c) {
-  const p = a + b - c;
-  const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
 // PNG subset: 8-bit, non-interlaced, color types 2 (RGB), 6 (RGBA), 3 (palette).
@@ -191,6 +170,12 @@ function sampleControls(image, controls) {
     const x0 = Math.max(0, rect.x), y0 = Math.max(0, rect.y);
     const x1 = Math.min(width, rect.x + rect.w), y1 = Math.min(height, rect.y + rect.h);
     if (x1 <= x0 || y1 <= y0) {
+      // Fully out of bounds: still emit a control entry (hex null, clipped)
+      // alongside the named error, so consumers see every requested control.
+      sampled.push({
+        id, role, hex: null, rgb: null, source: "screenshot",
+        pixels_sampled: 0, clipped: true,
+      });
       errors.push({ id, role, error: "control-outside-image", message: `rect ${JSON.stringify(rect)} does not intersect image ${width}x${height}` });
       continue;
     }

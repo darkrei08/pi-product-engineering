@@ -120,6 +120,31 @@ describe("apel/grade", () => {
     assert.equal(r.reportWritten, false);
   });
 
+  test("hard cap 12 regardless of spec max_checks: 13 checks with max_checks 13 exit 2 SpecError", () => {
+    const checks = Array.from({ length: 13 }, (_, i) => ({
+      id: `token/c${i}`, kind: "token_equals", ref: "controls.button.hex", equals: "#2563EB",
+    }));
+    const r = runTempSpec(JSON.stringify({ task_id: "apel/hard-cap", max_checks: 13, checks }));
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /SpecError/);
+    assert.match(r.stderr, /max_checks/);
+    assert.equal(r.reportWritten, false);
+  });
+
+  test("lower custom cap still works: 2 checks with max_checks 2 grade, 3 checks exit 2", () => {
+    const mk = (n) => Array.from({ length: n }, (_, i) => ({
+      id: `token/c${i}`, kind: "token_equals", ref: "controls.button.hex", equals: "#2563EB",
+    }));
+    const artifact = { controls: [{ id: "button", hex: "#2563EB" }] };
+    const ok = runTempSpec(JSON.stringify({ task_id: "apel/lower-cap", max_checks: 2, checks: mk(2) }), artifact);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(ok.report.verdict, "pass");
+    const over = runTempSpec(JSON.stringify({ task_id: "apel/lower-cap", max_checks: 2, checks: mk(3) }), artifact);
+    assert.equal(over.status, 2, over.stderr);
+    assert.match(over.stderr, /SpecError/);
+    assert.match(over.stderr, /max_checks/);
+  });
+
   test("malformed spec JSON: exit 2 with a named error", () => {
     const r = runTempSpec("{ not json");
     assert.equal(r.status, 2, r.stderr);

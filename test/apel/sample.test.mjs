@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { crc32, paeth } from "../../scripts/apel/internal/text-png.mjs";
 
 const SAMPLER = fileURLToPath(new URL("../../scripts/apel/sample.mjs", import.meta.url));
 
@@ -43,25 +44,7 @@ function writePpm(px) {
 }
 
 // --- test-only PNG writer (filter 0 + Sub/Up/Average/Paeth forward filters) ---
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-function paeth(a, b, c) {
-  const p = a + b - c;
-  const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-}
+// crc32/paeth come from the shared module scripts/apel/internal/text-png.mjs.
 function filterRow(raw, prev, bpp, type) {
   const out = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) {
@@ -207,11 +190,14 @@ describe("apel/sample", () => {
     assert.equal(edge.pixels_sampled, 4); // clamped 6x3, 1px inset -> 4x1
   });
 
-  test("fully out-of-bounds rect is omitted with a named error entry", () => {
+  test("fully out-of-bounds rect yields a clipped control entry with hex null plus a named error entry", () => {
     const spec = { controls: [{ id: "ghost", role: "card", rect: { x: 100, y: 100, w: 5, h: 5 } }] };
     const r = run(writePpm(makePixels()), "capture.ppm", spec);
     assert.notEqual(r.status, 0);
-    assert.equal(byId(r.json, "ghost"), undefined);
+    const ghost = byId(r.json, "ghost");
+    assert.ok(ghost, "fully out-of-bounds control still produces a control entry");
+    assert.equal(ghost.hex, null);
+    assert.equal(ghost.clipped, true);
     assert.equal(r.json.errors.length, 1);
     assert.equal(r.json.errors[0].id, "ghost");
     assert.equal(r.json.errors[0].error, "control-outside-image");

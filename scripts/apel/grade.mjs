@@ -10,7 +10,14 @@
 // The report is written in all graded cases (pass and fail) and is
 // byte-deterministic: checks sorted by id, fixed key order, no timestamps.
 // Spec JSON (v1): {task_id, max_checks?, checks:[...]}; max_checks defaults
-// to 12 and a spec with more checks than the cap is rejected, never graded.
+// to 12. Hard cap: 12 checks regardless of spec max_checks - a spec asking
+// for a higher cap is still capped at 12 and is rejected, never graded, when
+// it exceeds the effective cap. Lower custom caps still apply.
+// Hidden-bar policy: grader thresholds stay out of the builder context; the
+// builder receives only failing check names needed to correct (Primitive 3),
+// never the threshold values to game.
+// Deferred follow-ups (not implemented here): geometry checks, and the
+// 5-token human spot-check of Primitive 1 capture output.
 // Check kinds (each {id, kind, ...}):
 //   contrast      {fg|fg_ref, bg|bg_ref, min}  WCAG ratio, measured 2dp;
 //                 literal "#hex" or artifact path ref per side (one each).
@@ -25,15 +32,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fail } from "./internal/text-png.mjs";
 
 const USAGE = "usage: node scripts/apel/grade.mjs --spec <grader.json> [--artifact <artifact.json>] [--out <report.json>]";
 const DEFAULT_MAX_CHECKS = 12;
+const HARD_MAX_CHECKS = 12;
 const KINDS = new Set(["contrast", "token_equals", "present", "absent"]);
 const FORBIDDEN_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
-
-function fail(name, message) {
-  throw new Error(`${name}: ${message}`);
-}
 
 function parseArgs(argv) {
   const opts = {};
@@ -92,15 +97,17 @@ function validateSpec(spec) {
   if (typeof spec.task_id !== "string" || !spec.task_id) {
     fail("SpecError", "spec requires a non-empty string task_id");
   }
-  const maxChecks = spec.max_checks ?? DEFAULT_MAX_CHECKS;
-  if (!Number.isInteger(maxChecks) || maxChecks <= 0) {
+  const requestedMax = spec.max_checks ?? DEFAULT_MAX_CHECKS;
+  if (!Number.isInteger(requestedMax) || requestedMax <= 0) {
     fail("SpecError", `max_checks must be a positive integer, got ${JSON.stringify(spec.max_checks)}`);
   }
+  // Hard cap 12 regardless of spec max_checks; lower custom caps still apply.
+  const maxChecks = Math.min(requestedMax, HARD_MAX_CHECKS);
   if (!Array.isArray(spec.checks) || spec.checks.length === 0) {
     fail("SpecError", "spec requires a non-empty checks array");
   }
   if (spec.checks.length > maxChecks) {
-    fail("SpecError", `checks length ${spec.checks.length} exceeds max_checks ${maxChecks}`);
+    fail("SpecError", `checks length ${spec.checks.length} exceeds max_checks ${maxChecks} (hard cap ${HARD_MAX_CHECKS})`);
   }
   const seen = new Set();
   for (const check of spec.checks) {

@@ -10,9 +10,13 @@ this skill sequences them without builder and judge sharing context.
 
 ## Boundaries
 
-- pi-data-search is the sole browser boundary. Never use another browser
-  automation surface (no agent-browser, Playwright, headless Chrome) to
-  capture or inspect a target.
+- For capturing or inspecting the target inside this loop, pi-data-search
+  is the sole browser boundary. Never use another browser automation
+  surface (no agent-browser, Playwright, headless Chrome) for the target.
+  Outside the loop, the general research routing stays in force (`gh` for
+  GitHub state, BrowserOS neo for pages behind a login, `firecrawl-local`
+  for public pages, `exa`/`web_search` for discovery); it does not license
+  another browser surface for the target.
 - Runtime installs are forbidden at loop time: no `curl|bash`, no `npx`
   fetches, no clone-on-demand. Anything needed must already be pinned
   and installed through the normal operator-approved path before the
@@ -44,13 +48,19 @@ evidence never passes silently and never upgrades to pass.
 
 ## Judge lane (fresh context)
 
-1. Spawn judge lenses via pi-ext-roles in a fresh context that never
-   saw the build conversation. Lenses are read-only.
+1. Run judge lenses read-only in a fresh context that never saw the
+   build conversation: via the `workflow` tool with pi-ext-roles roles
+   only when the operator explicitly requests delegation, otherwise
+   inline as fresh-context lenses (subagent delegation from gentle-pi
+   is disabled in this installation).
 2. Each lens reports blocking findings only, with stable finding IDs
    that keep the same ID across rounds for the same defect.
 3. Record findings in the issue ledger, P0 (blocking) to P3
-   (cosmetic), in Engram + `.ai/`. Iteration state lives there only;
-   do not introduce a second JSON state system or state file.
+   (cosmetic), in Engram + `.ai/`. Read `.ai/manifest.yml` before any
+   Engram write or recall (pinned `engram_name`); land facts in the
+   owning `.ai/` file first, then propagate with `aimem sync`.
+   Iteration state lives there only; do not introduce a second JSON
+   state system or state file.
 
 ## ASK gate
 
@@ -76,14 +86,10 @@ loop end, e.g. `{verdict: "pass"|"fail"|"NOT VERIFIED", blocking: [<findingIds>]
 
 - `pass` only when no blocking findings remain and grader/capture
   evidence is present and current.
-- `fail` when blocking findings remain after the cap or anti-thrash stop.
-- `NOT VERIFIED` whenever evidence is missing (no capture, no grader
-  run, stale reference), or the loop stopped at the ASK gate, the
-  3-round cap, or anti-thrash before a judge pass.
+- `fail` when blocking findings remain, including when the loop stops at the 3-round cap or the anti-thrash stop with evidence present.
+- `NOT VERIFIED` only when required evidence is missing (no capture, no grader run, stale reference).
 
 State the NOT VERIFIED reasons explicitly in the artifact/ledger.
-After a pass, re-run the grader; a re-check failure reopens the
-blocking findings instead of passing on the earlier verdict.
 
 ## Out of scope
 
@@ -92,3 +98,12 @@ blocking findings instead of passing on the earlier verdict.
 - Capture/grader changes (Primitives 1-2 own those scripts).
 - Any runtime install, competing browser boundary, or second state
   system.
+
+## Sources
+
+- AgentsORG/design-engineering@a79af5c5161dfa36a5cf2ab6423528936bc76df3,
+  MIT plus upstream Apache-2.0 notices; retain both.
+- davidgarciagordo/design-review@1db8af8d67a7bdf65a2ca1ace39e81fe50a4409a,
+  MIT plus upstream attribution; retain both. The attribution travels
+  with copies or substantial portions of the adapted material.
+- rithvikx/design-loop@15c420009ffdc79792f0ffde3ab8c7a4aaa51e89, MIT.

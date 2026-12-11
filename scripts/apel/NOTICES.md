@@ -31,3 +31,31 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## design-engineering (APEL Primitive 2 grader)
+
+The grader pattern in `scripts/apel/grade.mjs` is adapted from
+AgentsORG/design-engineering@a79af5c5161dfa36a5cf2ab6423528936bc76df3
+(https://github.com/AgentsORG/design-engineering), as specified in
+`docs/apel/design-primitives.md`. License: MIT, plus upstream Apache-2.0
+notices in the upstream attribution files (retain both). Retain the
+upstream copyright and permission notices, and the Apache-2.0 notices,
+in copies or substantial portions of the adapted material.
+
+## design-review (APEL Primitive 3 verdict loop)
+
+The verdict-loop pattern in `skills/apel-verdict-loop/SKILL.md` is
+adapted from davidgarciagordo/design-review@1db8af8d67a7bdf65a2ca1ace39e81fe50a4409a
+(https://github.com/davidgarciagordo/design-review), as specified in
+`docs/apel/design-primitives.md`. License: MIT, plus upstream
+attribution; retain both. Retain the upstream copyright and permission
+notices in copies or substantial portions of the adapted material.
+
+## design-loop (APEL Primitive 3 iteration ledger)
+
+The iteration-ledger pattern in `skills/apel-verdict-loop/SKILL.md` is
+adapted from rithvikx/design-loop@15c420009ffdc79792f0ffde3ab8c7a4aaa51e89
+(https://github.com/rithvikx/design-loop), as specified in
+`docs/apel/design-primitives.md`. License: MIT. Retain the upstream
+copyright and permission notices in copies or substantial portions of
+the adapted material.

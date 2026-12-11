@@ -43,6 +43,88 @@ test("routeApel records the one-minute bypass into Verify", () => {
   });
 });
 
+test("routeApel ignores the one-minute bypass for Verify/Launch/Learn inputs, no skipped recorded", () => {
+  assert.deepEqual(routeApel({ inputKind: "build_candidate", oneMinuteCheck: true }), {
+    step: "Verify",
+    artifact: "Review record",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "review_passed", oneMinuteCheck: true }), {
+    step: "Launch",
+    artifact: "Release record",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "released_with_data", oneMinuteCheck: true }), {
+    step: "Learn",
+    artifact: "Dated observations under hypothesis IDs; superseded recommendation",
+    skipped: [],
+  });
+});
+
+test("routeApel bypass skipped reflects only the steps actually skipped", () => {
+  assert.deepEqual(routeApel({ inputKind: "evidence_no_commit", oneMinuteCheck: true }), {
+    step: "Verify",
+    artifact: "Review record",
+    skipped: ["Define", "Design", "Build"],
+  });
+  assert.deepEqual(routeApel({ inputKind: "proposal_accepted", oneMinuteCheck: true }), {
+    step: "Verify",
+    artifact: "Review record",
+    skipped: ["Design", "Build"],
+  });
+  assert.deepEqual(routeApel({ inputKind: "design_accepted", oneMinuteCheck: true }), {
+    step: "Verify",
+    artifact: "Review record",
+    skipped: ["Build"],
+  });
+});
+
+test("routeApel uses priorArtifact: a matching artifact keeps the natural step", () => {
+  assert.deepEqual(routeApel({ inputKind: "evidence_no_commit", priorArtifact: "Research note" }), {
+    step: "Define",
+    artifact: "Proposal",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "proposal_accepted", priorArtifact: "Proposal" }), {
+    step: "Design",
+    artifact: "Jobs map + screens",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "review_passed", priorArtifact: "Review record" }), {
+    step: "Launch",
+    artifact: "Release record",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "released_with_data", priorArtifact: "Release record" }), {
+    step: "Learn",
+    artifact: "Dated observations under hypothesis IDs; superseded recommendation",
+    skipped: [],
+  });
+});
+
+test("routeApel uses priorArtifact: a mismatch routes to the earliest enterable step", () => {
+  assert.deepEqual(routeApel({ inputKind: "proposal_accepted", priorArtifact: "Research note" }), {
+    step: "Define",
+    artifact: "Proposal",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "review_passed", priorArtifact: "Proposal" }), {
+    step: "Design",
+    artifact: "Jobs map + screens",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "build_candidate", priorArtifact: "Jobs map" }), {
+    step: "Build",
+    artifact: "Plan",
+    skipped: [],
+  });
+  assert.deepEqual(routeApel({ inputKind: "build_candidate", priorArtifact: "unrelated artifact" }), {
+    step: "Discover",
+    artifact: "Research note",
+    skipped: [],
+  });
+});
+
 function fakeCtx(result = "agent-result") {
   const calls = { agent: [], phase: [] };
   const ctx = {

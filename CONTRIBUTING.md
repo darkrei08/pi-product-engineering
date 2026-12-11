@@ -19,9 +19,10 @@ Run the whole gate before opening or updating a pull request, including docs-onl
 ```bash
 git fetch origin dev
 git diff --check origin/dev...HEAD
+npm test
 ```
 
-No test suite exists yet. When a stack lands, add its test command here and to `.github/pull_request_template.md` in the same change.
+`npm test` runs the Node test suite (`node --test` over `test/` and the extension tests). Keep its command in `.github/pull_request_template.md` in sync with this gate. Changes to scripts, CLI entrypoints or packaging (for example `scripts/apel/sample.mjs` or `scripts/apel/grade.mjs`) also follow the container test matrix: run the affected commands in containers for every claimed distribution family (plus derivatives resolved through `ID_LIKE`, and Windows where the Windows path changes), exercise the project entrypoints and toolchains, and record host, image tag, exact command, exit code and proving output in the PR, stating what could not run.
 
 Rules that keep the result honest:
 

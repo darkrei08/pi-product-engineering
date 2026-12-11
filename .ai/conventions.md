@@ -2,15 +2,16 @@
 
 ## Code style
 
-Not yet defined (no code in repo).
+- Node >=22, standard library only for the APEL scripts (no new runtime dependencies); ESM modules; deterministic output (sorted checks, fixed key order, no timestamps); named errors (`SpecError`, `UsageError`, `UnsupportedPng`, ...) over silent fallbacks.
 
 ## Architecture patterns
 
-Not yet defined. Record patterns here (with reasons) as code lands.
+- APEL primitives own their seams: `scripts/apel/sample.mjs` (Primitive 1 capture), `scripts/apel/grade.mjs` (Primitive 2 grader) with shared helpers in `scripts/apel/internal/text-png.mjs`, `extensions/apel-lifecycle/index.js` (Section 1 router), `skills/apel-verdict-loop/` (Primitive 3). Record new patterns here (with reasons) as code lands; see `.ai/CONTEXT.md` for structure.
 
 ## Testing
 
-Not yet defined. Record test commands here once a stack exists; agents must be able to run them non-interactively.
+- `npm test` runs `node --test` (Node >=22 stdlib only): the APEL suites under `test/apel/` plus the extension tests under `extensions/apel-lifecycle/`. Agents must be able to run it non-interactively.
+- `pi-extensible-workflows` is a peer dependency (`^6.4.0`, pinned to the installed version), not a runtime dependency: install it (`pnpm install --ignore-scripts` or `npm install`) before running `npm test`, because the extension tests import it. No lockfile is committed for the peer install.
 
 ## Git & delivery
 
