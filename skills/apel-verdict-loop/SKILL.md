@@ -31,15 +31,18 @@ Build the context pack once per loop, before any judging:
 2. Live references chosen by the operator.
 3. Own design-system tokens.
 4. Primitive 1 capture, when measured tokens are needed:
-   `node scripts/apel/sample.mjs <image> <spec.json>` produces
+   resolve `scripts/apel/` relative to the pi-product-engineering package
+   root that contains this skill (the parent of `skills/`), never relative
+   to the current working directory. Set `$APEL_PKG` to that package root.
+   `node "$APEL_PKG/scripts/apel/sample.mjs" <image> <spec.json>` produces
    per-control measured tokens (`source: screenshot`) plus a deterministic
    5-token `spot_check` manifest; inferred tokens stay listed separately
    and are never presented as measured. A human sets each entry's
    `human_hex` from the screenshot (sampler emits `null`); then
-   `node scripts/apel/sample.mjs --verify-spotcheck <annotated-capture.json>`
+   `node "$APEL_PKG/scripts/apel/sample.mjs" --verify-spotcheck <annotated-capture.json>`
    verifies the annotations (exit 0 pass / 1 fail / 2 malformed).
 5. Primitive 2 grader report:
-   `node scripts/apel/grade.mjs --spec <grader.json> --artifact <artifact.json> --out <report.json>`
+   `node "$APEL_PKG/scripts/apel/grade.mjs" --spec <grader.json> --artifact <artifact.json> --out <report.json>`
    (exit 0 pass / 1 fail / 2 usage error).
 
 Lenses read the pack; they do not re-gather context divergently. The
@@ -54,17 +57,20 @@ evidence never passes silently and never upgrades to pass.
 
 1. Run judge lenses read-only in a fresh context that never saw the
    build conversation: via the `workflow` tool with pi-ext-roles roles
-   only when the operator explicitly requests delegation, otherwise
-   inline as fresh-context lenses (subagent delegation from gentle-pi
-   is disabled in this installation).
+   only when the operator explicitly requests delegation. Inline lenses
+   share the build conversation and are NOT fresh-context judges: label
+   them inline, never claim isolation, and stop rather than present an
+   inline pass as a fresh-context verdict (subagent delegation from
+   gentle-pi is disabled in this installation).
 2. Each lens reports blocking findings only, with stable finding IDs
    that keep the same ID across rounds for the same defect.
-3. Record findings in the issue ledger, P0 (blocking) to P3
-   (cosmetic), in Engram + `.ai/`. Read `.ai/manifest.yml` before any
-   Engram write or recall (pinned `engram_name`); land facts in the
-   owning `.ai/` file first, then propagate with `aimem sync`.
-   Iteration state lives there only; do not introduce a second JSON
-   state system or state file.
+3. When the operator explicitly requests ledger persistence, record
+   findings in the issue ledger, P0 (blocking) to P3 (cosmetic), in
+   Engram + `.ai/`. Read `.ai/manifest.yml` before any Engram write or
+   recall (pinned `engram_name`); land facts in the owning `.ai/` file
+   first, then propagate with `aimem sync`. Iteration state lives there
+   only; do not introduce a second JSON state system or state file.
+   In a review-only request, report findings without writing state.
 
 ## ASK gate
 
@@ -85,8 +91,8 @@ edit happens before confirmation.
 
 ## Verdict artifact
 
-Write a binary, machine-readable verdict artifact per round and at
-loop end, e.g. `{verdict: "pass"|"fail"|"NOT VERIFIED", blocking: [<findingIds>], rounds: <n>}`:
+Write a three-state, machine-readable verdict artifact per round and at
+loop end (two outcomes plus the no-evidence state), e.g. `{verdict: "pass"|"fail"|"NOT VERIFIED", blocking: [<findingIds>], rounds: <n>}`:
 
 - `pass` only when no blocking findings remain and grader/capture
   evidence is present and current.

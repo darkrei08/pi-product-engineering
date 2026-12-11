@@ -24,8 +24,11 @@
     "AGENTS.md",
     "CONTRIBUTING.md",
     "REVIEW_RULES.md",
+    "LICENSE",
     "docs/agents",
+    "docs/apel",
     "extensions/apel-lifecycle/index.js",
+    "scripts/apel",
     "skills/apel-verdict-loop"
   ],
   "peerDependencies": {
