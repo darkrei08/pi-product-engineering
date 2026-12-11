@@ -25,7 +25,8 @@
     "CONTRIBUTING.md",
     "REVIEW_RULES.md",
     "docs/agents",
-    "extensions/apel-lifecycle/index.js"
+    "extensions/apel-lifecycle/index.js",
+    "skills/apel-verdict-loop"
   ],
   "peerDependencies": {
     "pi-extensible-workflows": "*"
@@ -33,6 +34,9 @@
   "pi": {
     "extensions": [
       "./extensions/apel-lifecycle/index.js"
+    ],
+    "skills": [
+      "./skills/apel-verdict-loop"
     ]
   },
   "keywords": [
