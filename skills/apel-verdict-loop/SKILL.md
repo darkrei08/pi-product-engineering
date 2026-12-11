@@ -1,0 +1,94 @@
+---
+name: apel-verdict-loop
+description: "Use when verifying a rendered UI against live references with APEL Primitive 3: fresh-context read-only judge lenses, deterministic grader evidence, an ASK gate before fixes, and a binary verdict. Not for capture sampling (Primitive 1) or grading alone (Primitive 2)."
+---
+
+# APEL verdict loop (Primitive 3)
+
+Procedure only. The machine-checkable parts already exist as scripts;
+this skill sequences them without builder and judge sharing context.
+
+## Boundaries
+
+- pi-data-search is the sole browser boundary. Never use another browser
+  automation surface (no agent-browser, Playwright, headless Chrome) to
+  capture or inspect a target.
+- Runtime installs are forbidden at loop time: no `curl|bash`, no `npx`
+  fetches, no clone-on-demand. Anything needed must already be pinned
+  and installed through the normal operator-approved path before the
+  loop starts. If a precondition is missing, stop and say so.
+- Judge lenses are read-only. Only the builder role edits files.
+
+## Inputs and context pack
+
+Build the context pack once per loop, before any judging:
+
+1. Target artifact (rendered UI / source files).
+2. Live references chosen by the operator.
+3. Own design-system tokens.
+4. Primitive 1 capture, when measured tokens are needed:
+   `node scripts/apel/sample.mjs <image> <spec.json>` produces
+   per-control measured tokens (`source: screenshot`); inferred tokens
+   stay listed separately and are never presented as measured.
+5. Primitive 2 grader report:
+   `node scripts/apel/grade.mjs --spec <grader.json> --artifact <artifact.json> --out <report.json>`
+   (exit 0 pass / 1 fail / 2 usage error).
+
+Lenses read the pack; they do not re-gather context divergently. The
+grader bar stays hidden from the builder: the builder receives only
+failing check names needed to correct, never thresholds to game.
+
+If any required evidence is missing (no screenshot/capture, no grader
+run, or a stale reference), the verdict is `NOT VERIFIED`. Missing
+evidence never passes silently and never upgrades to pass.
+
+## Judge lane (fresh context)
+
+1. Spawn judge lenses via pi-ext-roles in a fresh context that never
+   saw the build conversation. Lenses are read-only.
+2. Each lens reports blocking findings only, with stable finding IDs
+   that keep the same ID across rounds for the same defect.
+3. Record findings in the issue ledger, P0 (blocking) to P3
+   (cosmetic), in Engram + `.ai/`. Iteration state lives there only;
+   do not introduce a second JSON state system or state file.
+
+## ASK gate
+
+Before any fix is applied, present the proposed fix set and stop at
+the ASK gate: the user confirms the fix set (multi-select). No silent
+self-approval loop: the builder never approves its own fixes, and no
+edit happens before confirmation.
+
+## Fix rounds
+
+- One objective per iteration; fix only the confirmed set.
+- Hard cap of 3 fix rounds per loop (max 3 fix rounds). At the cap,
+  stop and report the ledger as-is.
+- Anti-thrash: stop after 2 consecutive non-improving iterations (the
+  ledger does not improve). Report as-is; do not keep iterating.
+- Regression check against the last accepted state before accepting
+  new work each round.
+
+## Verdict artifact
+
+Write a binary, machine-readable verdict artifact per round and at
+loop end, e.g. `{verdict: "pass"|"fail"|"NOT VERIFIED", blocking: [<findingIds>], rounds: <n>}`:
+
+- `pass` only when no blocking findings remain and grader/capture
+  evidence is present and current.
+- `fail` when blocking findings remain after the cap or anti-thrash stop.
+- `NOT VERIFIED` whenever evidence is missing (no capture, no grader
+  run, stale reference), or the loop stopped at the ASK gate, the
+  3-round cap, or anti-thrash before a judge pass.
+
+State the NOT VERIFIED reasons explicitly in the artifact/ledger.
+After a pass, re-run the grader; a re-check failure reopens the
+blocking findings instead of passing on the earlier verdict.
+
+## Out of scope
+
+- Executing this loop is not part of delivering this skill; without a
+  real product target, no live verdict is claimed.
+- Capture/grader changes (Primitives 1-2 own those scripts).
+- Any runtime install, competing browser boundary, or second state
+  system.
