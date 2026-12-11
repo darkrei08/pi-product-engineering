@@ -15,14 +15,30 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "files": [
     "README.md",
     "CHANGELOG.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
     "REVIEW_RULES.md",
-    "docs/agents"
+    "docs/agents",
+    "extensions/apel-lifecycle/index.js",
+    "skills/apel-verdict-loop"
   ],
+  "peerDependencies": {
+    "pi-extensible-workflows": "^6.4.0"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/apel-lifecycle/index.js"
+    ],
+    "skills": [
+      "./skills/apel-verdict-loop"
+    ]
+  },
   "keywords": [
     "pi",
     "pi-package"

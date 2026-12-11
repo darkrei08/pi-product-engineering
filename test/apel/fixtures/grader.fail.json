@@ -1,0 +1,10 @@
+{
+  "task_id": "apel/button-fixture",
+  "max_checks": 12,
+  "checks": [
+    { "id": "contrast/button", "kind": "contrast", "fg_ref": "controls.button.hex", "bg_ref": "controls.input.hex", "min": 4.5 },
+    { "id": "token/input-hex", "kind": "token_equals", "ref": "controls.input.hex", "equals": "#FFFFFF" },
+    { "id": "present/oklch", "kind": "present", "pattern": "oklch\\(", "in": "artifact.fail.css" },
+    { "id": "absent/no-scale-zero", "kind": "absent", "pattern": "scale\\(0\\)", "in": "artifact.fail.css" }
+  ]
+}

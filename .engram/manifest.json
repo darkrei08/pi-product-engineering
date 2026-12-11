@@ -56,6 +56,14 @@
       "sessions": 1,
       "memories": 1,
       "prompts": 0
+    },
+    {
+      "id": "75d0f3c0",
+      "created_by": "root",
+      "created_at": "2026-12-11T13:21:54.930214004Z",
+      "sessions": 18,
+      "memories": 5,
+      "prompts": 0
     }
   ]
 }
