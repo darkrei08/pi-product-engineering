@@ -88,7 +88,7 @@ artifacts.
 ## Attribution
 
 - product-on-purpose/pm-skills, pinned at
-  3c3f17a1ca290f05b6aca5c7be0012711756be14, Apache License 2.0.
+  3c3f17a1ca290f05b6aca5c7be0012711756be14, Apache License 2.0 (Apache-2.0).
   Duties: include a copy of the LICENSE, mark modified files, do not use
   upstream trademarks, patent grant included. No NOTICE file exists in
   the pinned repo.
