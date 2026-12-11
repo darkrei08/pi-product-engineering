@@ -199,4 +199,158 @@ describe("apel/grade", () => {
     assert.equal(byId(r.report, "contrast/literal").measured, 5.17);
     assert.equal(byId(r.report, "contrast/literal").pass, true);
   });
+
+  test("geometry pass fixture: exit 0, bounds 0, slack 4/4, overlap 0", () => {
+    const r = runFixture("geometry-pass");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.report.task_id, "apel/geometry-fixture");
+    assert.equal(r.report.verdict, "pass");
+    assert.deepEqual(Object.keys(r.report), ["task_id", "verdict", "checks"]);
+    assert.deepEqual(
+      r.report.checks.map((c) => c.id),
+      ["geometry/button-bounds", "geometry/button-input-overlap", "geometry/button-min", "geometry/card-bounds", "geometry/input-min"],
+    );
+    for (const check of r.report.checks) {
+      assert.deepEqual(Object.keys(check), ["id", "kind", "measured", "threshold", "pass"]);
+      assert.equal(check.pass, true, check.id);
+      assert.equal(check.threshold, 0, check.id);
+    }
+    assert.equal(byId(r.report, "geometry/button-bounds").measured, 0);
+    assert.equal(byId(r.report, "geometry/card-bounds").measured, 0);
+    assert.equal(byId(r.report, "geometry/button-min").measured, 4);
+    assert.equal(byId(r.report, "geometry/input-min").measured, 4);
+    assert.equal(byId(r.report, "geometry/button-input-overlap").measured, 0);
+  });
+
+  test("geometry fail fixture: exit 1, fails exactly bounds/overlap/input-min with 18/200/-6", () => {
+    const r = runFixture("geometry-fail");
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.report.verdict, "fail");
+    assert.deepEqual(failedIds(r.report), [
+      "geometry/button-bounds",
+      "geometry/button-input-overlap",
+      "geometry/input-min",
+    ]);
+    assert.equal(byId(r.report, "geometry/button-bounds").measured, 18);
+    assert.equal(byId(r.report, "geometry/button-input-overlap").measured, 200);
+    assert.equal(byId(r.report, "geometry/input-min").measured, -6);
+    assert.equal(byId(r.report, "geometry/card-bounds").pass, true);
+    assert.equal(byId(r.report, "geometry/button-min").pass, true);
+  });
+
+  test("geometry determinism: two geometry-pass runs byte-identical", () => {
+    const a = runFixture("geometry-pass");
+    const b = runFixture("geometry-pass");
+    assert.equal(a.status, 0, a.stderr);
+    assert.equal(b.status, 0, b.stderr);
+    assert.ok(a.reportBytes.equals(b.reportBytes));
+  });
+
+  test("missing rect: measured null, threshold 0, pass false, exit 1 (report written)", () => {
+    const r = runTempSpec(JSON.stringify({
+      task_id: "apel/geometry-missing",
+      checks: [{ id: "geometry/ghost", kind: "within_bounds", rect_ref: "rects.ghost", canvas_ref: "meta.size" }],
+    }), { meta: { size: { width: 100, height: 80 } }, rects: [] });
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.reportWritten, true);
+    const check = byId(r.report, "geometry/ghost");
+    assert.equal(check.measured, null);
+    assert.equal(check.threshold, 0);
+    assert.equal(check.pass, false);
+  });
+
+  test("invalid rect values (w 0, non-integer x, canvas missing width): measured null, exit 1", () => {
+    const cases = [
+      {
+        spec: { id: "geometry/bad-w", kind: "min_size", rect_ref: "rects.button", min_w: 10, min_h: 10 },
+        artifact: { rects: [{ id: "button", x: 0, y: 0, w: 0, h: 10 }] },
+      },
+      {
+        spec: { id: "geometry/bad-x", kind: "within_bounds", rect_ref: "rects.button", canvas_ref: "meta.size" },
+        artifact: { meta: { size: { width: 100, height: 80 } }, rects: [{ id: "button", x: 1.5, y: 0, w: 10, h: 10 }] },
+      },
+      {
+        spec: { id: "geometry/bad-canvas", kind: "within_bounds", rect_ref: "rects.button", canvas_ref: "meta.size" },
+        artifact: { meta: { size: { height: 80 } }, rects: [{ id: "button", x: 0, y: 0, w: 10, h: 10 }] },
+      },
+    ];
+    for (const c of cases) {
+      const r = runTempSpec(JSON.stringify({ task_id: "apel/geometry-invalid", checks: [c.spec] }), c.artifact);
+      assert.equal(r.status, 1, r.stderr);
+      const check = byId(r.report, c.spec.id);
+      assert.equal(check.measured, null, c.spec.id);
+      assert.equal(check.threshold, 0, c.spec.id);
+      assert.equal(check.pass, false, c.spec.id);
+    }
+  });
+
+  test("geometry spec errors: exit 2 SpecError, no report", () => {
+    const specs = [
+      { id: "geometry/missing-min-w", kind: "min_size", rect_ref: "rects.button", min_h: 10 },
+      { id: "geometry/zero-min-w", kind: "min_size", rect_ref: "rects.button", min_w: 0, min_h: 10 },
+      { id: "geometry/missing-canvas", kind: "within_bounds", rect_ref: "rects.button" },
+      { id: "geometry/same-ref", kind: "no_overlap", a_ref: "rects.button", b_ref: "rects.button" },
+    ];
+    for (const check of specs) {
+      const r = runTempSpec(JSON.stringify({ task_id: "apel/geometry-spec-error", checks: [check] }), {
+        meta: { size: { width: 100, height: 80 } },
+        rects: [{ id: "button", x: 0, y: 0, w: 10, h: 10 }],
+      });
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /SpecError/);
+      assert.equal(r.reportWritten, false);
+    }
+  });
+
+  test("geometry spec without --artifact: exit 2, references the artifact", () => {
+    const dir = mkdtempSync(join(tmpdir(), "apel-grade-"));
+    try {
+      const specPath = join(dir, "grader.json");
+      writeFileSync(specPath, JSON.stringify({
+        task_id: "apel/geometry-no-artifact",
+        checks: [{ id: "geometry/button-min", kind: "min_size", rect_ref: "rects.button", min_w: 10, min_h: 10 }],
+      }));
+      const r = run(["--spec", specPath]);
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /spec checks reference the artifact/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("edge semantics: touching rects overlap 0 pass, negative x bounds measured 5 fail", () => {
+    const r = runTempSpec(JSON.stringify({
+      task_id: "apel/geometry-edges",
+      checks: [
+        { id: "geometry/touch-overlap", kind: "no_overlap", a_ref: "rects.a", b_ref: "rects.b" },
+        { id: "geometry/neg-bounds", kind: "within_bounds", rect_ref: "rects.a", canvas_ref: "meta.size" },
+      ],
+    }), {
+      meta: { size: { width: 100, height: 80 } },
+      rects: [
+        { id: "a", x: -5, y: 0, w: 15, h: 10 },
+        { id: "b", x: 10, y: 0, w: 10, h: 10 },
+      ],
+    });
+    assert.equal(r.status, 1, r.stderr);
+    assert.deepEqual(failedIds(r.report), ["geometry/neg-bounds"]);
+    assert.equal(byId(r.report, "geometry/touch-overlap").measured, 0);
+    assert.equal(byId(r.report, "geometry/touch-overlap").pass, true);
+    assert.equal(byId(r.report, "geometry/neg-bounds").measured, 5);
+  });
+
+  test("cap: 13 checks including a geometry kind exit 2", () => {
+    const checks = Array.from({ length: 12 }, (_, i) => ({
+      id: `token/c${i}`, kind: "token_equals", ref: "controls.button.hex", equals: "#2563EB",
+    }));
+    checks.push({ id: "geometry/button-min", kind: "min_size", rect_ref: "rects.button", min_w: 10, min_h: 10 });
+    const r = runTempSpec(JSON.stringify({ task_id: "apel/geometry-cap", checks }), {
+      controls: [{ id: "button", hex: "#2563EB" }],
+      rects: [{ id: "button", x: 0, y: 0, w: 48, h: 20 }],
+    });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /SpecError/);
+    assert.match(r.stderr, /max_checks/);
+    assert.equal(r.reportWritten, false);
+  });
 });
