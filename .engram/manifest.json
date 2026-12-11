@@ -40,6 +40,14 @@
       "sessions": 1,
       "memories": 1,
       "prompts": 0
+    },
+    {
+      "id": "43cee624",
+      "created_by": "root",
+      "created_at": "2026-12-11T11:34:03.974219505Z",
+      "sessions": 7,
+      "memories": 5,
+      "prompts": 0
     }
   ]
 }
