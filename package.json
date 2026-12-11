@@ -21,8 +21,17 @@
     "AGENTS.md",
     "CONTRIBUTING.md",
     "REVIEW_RULES.md",
-    "docs/agents"
+    "docs/agents",
+    "extensions/apel-lifecycle/index.js"
   ],
+  "peerDependencies": {
+    "pi-extensible-workflows": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/apel-lifecycle/index.js"
+    ]
+  },
   "keywords": [
     "pi",
     "pi-package"
