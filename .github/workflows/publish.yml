@@ -1,9 +1,9 @@
 name: Release & Publish
 
-# Publication flow copied from pi-herdr-orchestration (.github/workflows/publish.yml)
-# and pi-model-fit (environment: npm-publish, skip if already published):
-# tag v* (or manual dispatch with a tag) -> verify tag == package version ->
-# GitHub Release from CHANGELOG.md -> npm trusted publishing (OIDC) with provenance.
+# Publication flow: tag v* only -> verify tag == package version and HEAD ==
+# tagged commit -> npm trusted publishing (OIDC) with provenance -> GitHub
+# Release from CHANGELOG.md. Publish BEFORE creating the release so a failed
+# publish never leaves an orphan GitHub Release (EAHG-02 D-1 / IMP-03 F-1).
 # One-time prerequisite on npmjs.com: configure this package's Trusted Publisher
 # as GitHub Actions, owner darkrei08, repository pi-product-engineering,
 # workflow publish.yml, environment npm-publish. No NPM_TOKEN secret is used.
@@ -12,12 +12,6 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag to publish (e.g. v1.2.0)'
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -36,7 +30,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -56,17 +49,13 @@ jobs:
 
       - name: Resolve Release Tag & Version
         id: resolve-tag
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
         run: |
           PACKAGE=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          if [ -n "$INPUT_TAG" ]; then
-            TAG="$INPUT_TAG"
-          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           else
-            echo "error: a release tag is required (push a v* tag or dispatch with the tag input)" >&2
+            echo "error: this workflow runs only from a v* tag push" >&2
             exit 1
           fi
           test "$TAG" = "v$VERSION" || {
@@ -127,6 +116,28 @@ jobs:
 
           echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
 
+      - name: Publish to npm with trusted publishing (OIDC)
+        run: |
+          PACKAGE="${{ steps.resolve-tag.outputs.package }}"
+          VERSION="${{ steps.resolve-tag.outputs.version }}"
+          # Distinguish unpublished (404) from registry failure: only a 404
+          # may proceed to publish; any other lookup failure fails closed.
+          set +e
+          LOOKUP_OUT=$(npm view "$PACKAGE@$VERSION" version 2>&1)
+          LOOKUP_RC=$?
+          set -e
+          if [ "$LOOKUP_RC" -eq 0 ]; then
+            echo "$PACKAGE@$VERSION is already published to npm; skipping."
+          elif printf '%s' "$LOOKUP_OUT" | grep -Eq '404|E404'; then
+            echo "Publishing $PACKAGE@$VERSION to npm registry with GitHub OIDC..."
+            npm publish --access public --provenance
+            echo "Successfully published $PACKAGE@$VERSION to npm!"
+          else
+            echo "error: registry lookup failed (not a 404); refusing to publish blindly" >&2
+            printf '%s\n' "$LOOKUP_OUT" >&2
+            exit 1
+          fi
+
       - name: Ensure GitHub Release with Detailed Changelog
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -140,16 +151,4 @@ jobs:
           else
             echo "Updating existing GitHub Release $TAG with detailed changelog"
             gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE"
-          fi
-
-      - name: Publish to npm with trusted publishing (OIDC)
-        run: |
-          PACKAGE="${{ steps.resolve-tag.outputs.package }}"
-          VERSION="${{ steps.resolve-tag.outputs.version }}"
-          if npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
-            echo "$PACKAGE@$VERSION is already published to npm; skipping."
-          else
-            echo "Publishing $PACKAGE@$VERSION to npm registry with GitHub OIDC..."
-            npm publish --access public --provenance
-            echo "Successfully published $PACKAGE@$VERSION to npm!"
           fi
