@@ -29,7 +29,7 @@
     "skills/apel-verdict-loop"
   ],
   "peerDependencies": {
-    "pi-extensible-workflows": "*"
+    "pi-extensible-workflows": "^6.4.0"
   },
   "pi": {
     "extensions": [

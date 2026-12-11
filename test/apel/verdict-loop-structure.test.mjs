@@ -1,4 +1,4 @@
-// Seam under test: the public artifacts of Primitive 3 (issue #12) —
+// Seam under test: the public artifacts of Primitive 3 (issue #12) -
 // skills/apel-verdict-loop/SKILL.md and the package.json `pi` manifest.
 // Structural checks only (no live loop): frontmatter parses, every
 // referenced script path exists, and the loop guards from
@@ -67,6 +67,37 @@ describe("apel/verdict-loop structure", () => {
     assert.match(text, /P0.*P3|P0 \(blocking\)/);
     assert.match(text, /Engram/);
     assert.match(text, /\.ai\//);
+  });
+
+  test("cap and anti-thrash stops with evidence present are fail; NOT VERIFIED only for missing evidence", () => {
+    const text = readSkill();
+    assert.match(text, /`fail`[^\n]*3-round cap[^\n]*anti-thrash[^\n]*evidence present/);
+    assert.match(text, /`NOT VERIFIED` only when[^\n]*evidence is missing/);
+    assert.doesNotMatch(text, /NOT VERIFIED[^\n]*anti-thrash/);
+    assert.doesNotMatch(text, /After a pass, re-run the grader/);
+  });
+
+  test("Sources section and NOTICES.md carry the Primitive 2 and 3 pins and licenses", () => {
+    const text = readSkill();
+    assert.match(text, /## Sources/);
+    for (const pin of [
+      "AgentsORG/design-engineering@a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+      "davidgarciagordo/design-review@1db8af8d67a7bdf65a2ca1ace39e81fe50a4409a",
+      "rithvikx/design-loop@15c420009ffdc79792f0ffde3ab8c7a4aaa51e89",
+    ]) {
+      assert.ok(text.includes(pin), `SKILL.md Sources includes ${pin}`);
+    }
+    assert.match(text, /Apache-2\.0/);
+    const notices = readFileSync(join(ROOT, "scripts/apel/NOTICES.md"), "utf8");
+    for (const pin of [
+      "AgentsORG/design-engineering@a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+      "davidgarciagordo/design-review@1db8af8d67a7bdf65a2ca1ace39e81fe50a4409a",
+      "rithvikx/design-loop@15c420009ffdc79792f0ffde3ab8c7a4aaa51e89",
+    ]) {
+      assert.ok(notices.includes(pin), `NOTICES.md includes ${pin}`);
+    }
+    assert.match(notices, /Apache-2\.0/);
+    assert.match(notices, /retain both/i);
   });
 
   test("package.json: pi.skills + files[] reconcile, pi.extensions and test script preserved", () => {

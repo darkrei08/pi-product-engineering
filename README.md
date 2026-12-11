@@ -15,6 +15,6 @@ Scaffolded 2026-12-10; product scope and stack are not defined yet.
 
 ![pi-product-engineering architecture: AGENTS.md and docs/agents/ set how a change is made, .ai/ holds the authoritative memory and syncs into the committed .engram/chunks/ cache that aimem bootstrap restores into ~/.engram, the GGA pre-commit hook gates the commit, check.yml runs on a pull request or a push to dev, and a v<version> tag makes publish.yml verify it against package.json, publish to npm with provenance and create the GitHub Release](docs/archify/pi-product-engineering.svg)
 
-A scaffold with no product code yet: agent directives, repository memory and the release flow.
+Agent directives, repository memory and the release flow, plus APEL primitive code under `scripts/`, `extensions/`, `skills/` and `test/` (product scope and stack are still not defined).
 The diagram follows one change from the directives it is made under, through the memory it updates, to the tag that publishes it.
 Only `check.yml` and `publish.yml` run on GitHub runners; the rest is committed repository state or a local tool.
