@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "source_image": "capture.ppm",
+    "size": { "width": 20, "height": 14 },
+    "sampler": "apel/sample/1"
+  },
+  "controls": [
+    { "id": "button", "role": "button", "hex": "#9CA3AF", "rgb": [156, 163, 175], "source": "screenshot", "pixels_sampled": 18 },
+    { "id": "input", "role": "input", "hex": "#FFFFFF", "rgb": [255, 255, 255], "source": "screenshot", "pixels_sampled": 18 }
+  ],
+  "inferred": [],
+  "errors": []
+}
