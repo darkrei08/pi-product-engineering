@@ -93,7 +93,11 @@ function isIsoDate(s) {
   // No offset: validate the written calendar date directly, never via
   // the host-local Date parse (timezone-dependent results).
   if (!off) {
-    const probe = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    // Date.UTC maps years 00-99 to 1900-1999: build via
+    // setUTCFullYear so 0099-01-01 stays year 99.
+    const probe = new Date(0);
+    probe.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    probe.setUTCHours(0, 0, 0, 0);
     return probe.getUTCFullYear() === Number(m[1]) && probe.getUTCMonth() + 1 === Number(m[2]) && probe.getUTCDate() === Number(m[3]);
   }
   const local = new Date(d.getTime() + (off[1] === "+" ? 1 : -1) * (Number(off[2]) * 60 + Number(off[3])) * 60000);
@@ -214,17 +218,21 @@ function verifiable(s) {
   const hasValue = /\"[^\"]+\"|'[^']+'|-?\d+(\.\d+)?/.test(outcomeText);
   // A bare value ("If x, then 200") is not a criterion: the outcome
   // must name a subject and an observable reaction, not just a value.
-  // The subject may omit the article ("retry button becomes disabled"): 
+  // The subject may omit the article ("retry button becomes disabled"):
   // what matters is a subject NP - optionally article-led, or a bare
   // noun compound - followed by a predicate, not the article itself.
   // The predicate is required: a subject noun-phrase alone ("the
   // response from service") names no verifiable reaction and denies.
-  const hasSubject = /\b(?:(the|a|an)\s+)?[a-z][a-z0-9_-]*(\s+[a-z][a-z0-9_-]*){0,2}\s+(?:[a-z]+(?:s|ed)|is|are|was|were|becomes?|becomes)\b/.test(outcomeText)
-    || /\b(the|a|an)\s+[a-z][a-z0-9_-]*(\s+[a-z][a-z0-9_-]*){0,2}\s+(?:is|are|was|were|becomes?)\s+[a-z]/.test(outcomeText);
+  // The predicate token must be a REAL predicate after the subject
+  // NP: a plural noun inside a prepositional phrase ("the response
+  // from services") ends in -s but is no verb, so a verb-shaped
+  // token immediately after a preposition never counts.
+  const prepWords = new Set(["from", "of", "to", "for", "with", "in", "on", "at", "by", "into", "over", "under", "through", "during", "before", "after"]);
+  const outTokenList = outcomeText.split(/[^a-z0-9]+/).filter(Boolean);
+  const predAt = outTokenList.findIndex((w, i) => i >= 1 && (/^(is|are|was|were|becomes?|became)$/.test(w) || (/^[a-z]+(?:s|ed)$/.test(w) && !prepWords.has(outTokenList[i - 1]))) && outTokenList.slice(0, i).some((t) => !["the", "a", "an", "then"].includes(t) && !prepWords.has(t)));
+  const hasSubject = predAt >= 1;
   // A fragment that drops the copula ("the response from service.")
-  // has a subject NP but no predicate: the regex above needs a verb
-  // token after the NP, so such fragments deny, while copula forms
-  // ("the status label is green") pass through the second branch.
+  // has a subject NP but no predicate, so it denies here.
   // No closed reaction-verb list: the outcome must structurally name
   // a subject plus a predicate (at least one token past "the <noun>"),
   // and must not be a generic-object outcome ("shows something").
@@ -233,13 +241,44 @@ function verifiable(s) {
   if (/\b(handles?|handle|manages?|processes?|process|does|did|performs?|perform|executes?|runs?|run|completes?|complete|serves?|serve|acts?|act|interacts?|responds?|respond|actions?|action)\s+(it|this|that|these|those|them|the request|the task|the work|the operation)\b/.test(outcomeText)) return false;
   if (/\b(handles?|processes?|executes?|completes?|does)\s+(it|this|that|these|those|them)\s*(?:$|[.!?])/i.test(outcomeText)) return false;
   const hasReaction = outcomeWords.length >= 3;
-  return (distinct.length >= 2 || hasValue) && hasSubject && hasReaction;
+  // A verb-shaped predicate alone is not an observable result
+  // ("the system thinks"): the outcome needs a value, a copula
+  // state, an event/terminal verb, or an object verb with a
+  // complement naming what happened.
+  const predWord = predAt >= 0 ? outTokenList[predAt] : "";
+  const copulaPred = /^(is|are|was|were|becomes?|became)$/.test(predWord);
+  const eventVerb = /^(exits?|completes?|fails?|succeeds?|arrives?|appears?|loads?|opens?|closes?|starts?|finishes?|denies|denied|grants?|granted|rejects?|rejected|accepts?|accepted|disables?|disabled|enables?|enabled)$/.test(predWord);
+  const objectVerb = /^(shows?|displays?|renders?|emits?|creates?|deletes?|updates?|saves?|stores?|sends?|receives?|prints?|writes?|logs?|returns?|produces?|yields?)$/.test(predWord);
+  const predicateObservable = predAt >= 0 && (hasValue || (copulaPred && outTokenList.length > predAt + 1) || eventVerb || (objectVerb && outTokenList.length > predAt + 1));
+  return (distinct.length >= 2 || hasValue) && hasSubject && hasReaction && predicateObservable;
 }
 
 function headCommitFromLog(log) {
   if (typeof log !== "string") return null;
   const m = log.trim().match(/^(?:commit\s+)?([0-9a-f]{7,40})\b/i);
   return m ? m[1].toLowerCase() : null;
+}
+
+// One brief.subject rule for Verify-produced and Launch-input: the
+// brief subject must be bound to the verified git subject - the
+// exact log, the log head line, or a label carrying the HEAD hash.
+// A hash-less arbitrary label, or one naming a different hash,
+// never matches in either phase.
+function briefSubjectMatches(briefSubject, log) {
+  if (typeof briefSubject !== "string" || typeof log !== "string" || log.trim() === "") return false;
+  const subject = briefSubject.trim();
+  if (subject === "") return false;
+  const headLine = log.split("\n")[0];
+  const headHash = headCommitFromLog(log);
+  // A subject naming a DIFFERENT commit alongside the HEAD hash is
+  // contradictory, never a match: reject on any foreign hash token
+  // (prefix-compatible abbreviations of the HEAD hash are the same
+  // commit, not a different one).
+  const hashes = subject.toLowerCase().match(/\b[0-9a-f]{7,40}\b/g) ?? [];
+  if (headHash !== null && hashes.some((h) => h !== headHash && !headHash.startsWith(h) && !h.startsWith(headHash))) return false;
+  return briefSubject === log
+    || (headLine !== "" && subject.includes(headLine))
+    || (headHash !== null && subject.toLowerCase().includes(headHash));
 }
 
 function sameCommit(a, b) {
@@ -278,6 +317,66 @@ function withoutTestSelectionValues(cmd) {
     .replace(/(^|\s)(--grep|-k|-run)(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)/gi, "$1$2");
 }
 
+// Split a command chain on &&, ||, ;, |, & respecting single and
+// double quotes: a separator inside a quoted value (for example
+// --test-name-pattern='foo; bar') is data, not a chained command.
+function splitCommandSegments(cmd) {
+  if (typeof cmd !== "string") return [];
+  const segs = [];
+  let cur = "";
+  let quote = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    const code = ch.charCodeAt(0);
+    if (quote === "'") {
+      cur += ch;
+      if (ch === "'") quote = null;
+      continue;
+    }
+    if (quote === '"') {
+      cur += ch;
+      if (code === 92 && i + 1 < cmd.length) { cur += cmd[++i]; continue; }
+      if (ch === '"') quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; cur += ch; continue; }
+    if (code === 92) { cur += ch; if (i + 1 < cmd.length) cur += cmd[++i]; continue; }
+    if ((ch === "&" && cmd[i + 1] === "&") || (ch === "|" && cmd[i + 1] === "|")) { segs.push(cur); cur = ""; i++; continue; }
+    if (ch === ";" || ch === "|" || ch === "&" || code === 10 || code === 13) { segs.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  segs.push(cur);
+  return segs.map((x) => x.trim()).filter((x) => x !== "");
+}
+
+// Remove quoted spans so operators inside quoted values (for
+// example a test-name pattern containing '>') are data, while
+// unquoted shell syntax remains visible to classification.
+function stripQuotedSpans(cmd) {
+  if (typeof cmd !== "string") return "";
+  let out = "";
+  let quote = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (quote === "'") { if (ch === "'") quote = null; continue; }
+    if (quote === '"') {
+      if (ch.charCodeAt(0) === 92) { i++; continue; }
+      if (ch === '"') quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch.charCodeAt(0) === 92 && i + 1 < cmd.length) { out += ch; out += cmd[++i]; continue; }
+    out += ch;
+  }
+  return out;
+}
+
+// Options that WRITE result/report files to a path value
+// (--junitxml=..., --coverprofile=...): the destination file is
+// unverified and may be a served path, so it is never a plain
+// local check and classifies production-touching instead.
+const OUTPUT_PATH_RE = /(?:--(?:junit-?xml|html|json-report-file|basetemp|output-file|outputfile|output|out|outfile|result-file|results-file|log-file|trace-file|coverprofile|cpuprofile|memprofile|artifact-path|reporter-destination|test-reporter-destination)(?:=|\s|$)|--[a-z-]*cov(?:erage)?-report(?:=|\s)|--[a-z-]*?(?:temp[-_]?dir|tmp[-_]?dir|cache[-_]?dir|output[-_]?dir|report[-_]?dir|target[-_]?dir|destination|directory|folder)[a-z-]*?(?:=|\s)|--[a-z-]*?(?:file|path)(?:=|\s)|(?:^|\s)-(?:coverprofile|cpuprofile|memprofile|blockprofile|mutexprofile|trace)(?:=|\s))/i;
+
 // Resolved package scripts decide locality for
 // npm test / npm run <name>: the resolved command must itself be a
 // recognized local test command. Without resolution info the script
@@ -292,7 +391,12 @@ function resolvesLocally(cmd, scripts, seen = new Set()) {
   // before any direct-runner shortcut (Round 155).
   if (/\$[A-Za-z_@*#?$!0-9{]/.test(cmd)) return false;
   if (/\$\(|`[^`]*`|\$\{|>\(|<\(|\/dev\/(tcp|udp)\b|>&?\s*\/dev\//.test(cmd)) return false;
+  // Shell redirections write to destinations this gate cannot
+  // verify ("node --test > /var/www/html/index.html" overwrites a
+  // served file): never a plain local check (quoted text excluded).
+  if (/[<>]/.test(stripQuotedSpans(cmd))) return false;
   const destCmd = withoutTestSelectionValues(cmd);
+  if (OUTPUT_PATH_RE.test(destCmd)) return false;
   // Destination flags deny locality BEFORE the direct-runner
   // shortcut: "node --test --host=prod.example.com" targets
   // production even though it starts with a local runner.
@@ -305,7 +409,7 @@ function resolvesLocally(cmd, scripts, seen = new Set()) {
   // segment is examined first: "node --test && npm(ERROR) run ship"
   // hides a second command. Only a single-segment direct runner
   // qualifies without script metadata.
-  const earlySegs = cmd.split(/&&|\|\||[;|&\r\n]/).map((x) => x.trim()).filter((x) => x !== "");
+  const earlySegs = splitCommandSegments(cmd);
   const isDirect = (x) => /^(node --test|bun test|pytest|go test|cargo test)(\s|$)/i.test(x);
   if (earlySegs.length === 1 && isDirect(earlySegs[0])) return true;
   if (earlySegs.length > 1 && earlySegs.every(isDirect)) return true;
@@ -325,7 +429,7 @@ function resolvesLocally(cmd, scripts, seen = new Set()) {
   // Every chained segment of the (resolved) command must itself
   // resolve locally; a resolved script chaining a publish segment
   // fails at that segment.
-  const segs = cmd.split(/&&|\|\||[;|&\r\n]/).map((x) => x.trim()).filter((x) => x !== "");
+  const segs = splitCommandSegments(cmd);
   if (segs.length === 0) return false;
   for (const seg of segs) {
     // Destination flags inside ANY segment (resolved or direct):
@@ -403,6 +507,11 @@ function touchesProduction(r, trustedScripts = null) {
       return t;
     };
     if (/(?:^|\s)--prod(?:uction)?(?:\s|$|=)|(?:^|\s)-prod(?:\s|$)|env=prod(?:uction)?\b|--env\s+prod(?:uction)?\b/i.test(destCmd)) return true;
+    // Unquoted redirections write to unverified destinations: a
+    // served-file overwrite is production-touching and requires
+    // production-test approval, never a plain local check.
+    if (/[<>]/.test(stripQuotedSpans(cmd))) return true;
+    if (OUTPUT_PATH_RE.test(destCmd)) return true;
     // Publish/deploy words are searched ONLY in command position:
     // every direct-runner segment contributes nothing (its file
     // arguments are test filenames, e.g. tests/publish.test.js),
@@ -413,7 +522,7 @@ function touchesProduction(r, trustedScripts = null) {
       if (/^(node --test|bun test|pytest|go test|cargo test)(\s|$)/i.test(s)) return "";
       return stripTestArgs(s);
     };
-    const publishProbe = cmd.split(/&&|\|\||[;|&\r\n]/).map(segmentProbe).filter((s) => s !== "").join(" && ");
+    const publishProbe = splitCommandSegments(cmd).map(segmentProbe).filter((s) => s !== "").join(" && ");
     if (/\bpublish\b|\bs3:\/\/|\bgs:\/\/|(--prod(?:uction)?(?:\s|$|=)|-prod(?:\s|$)|env=prod(?:uction)?\b|--env\s+prod(?:uction)?\b)|\bgit\s+push\b[^.]*\bv?\d+\.\d+\.\d+\b|\bgit\s+push\b[^.]*--tags\b|\bgit\s+push\b|\b(aws|gcloud|az|gsutil|gh|vercel|netlify|flyctl|railway)\b[^.]*\b(sync|cp|mv|rm|create|release|deploy|publish|push|apply|run|upload)\b|\b(npm run deploy|npm run release|docker push|kubectl|terraform apply|gh release|release create|deploy-prod|release-prod|scripts\/(?:release|deploy|publish))\b|\bdeploy\b/i.test(publishProbe)) return true;
     // Unclassifiable script invocations (node scripts/release.js and
     // similar) may publish/deploy: treat as production-touching.
@@ -428,7 +537,7 @@ function touchesProduction(r, trustedScripts = null) {
     // "npm run test && npm run ship") hides a possible publish.
     const npmRun = cmd.match(/\b(?:npm|pnpm|yarn|bun)\s+run\s+([A-Za-z0-9:_-]+)/i);
     if (npmRun && !/^(test|build|lint|typecheck|check|unit|e2e|verify)(?::test)?$/i.test(npmRun[1])) return true;
-    const segments = cmd.split(/&&|\|\||[;|&\r\n]/).map((x) => x.trim()).filter((x) => x !== "");
+    const segments = splitCommandSegments(cmd);
     for (const seg of segments) {
       const segRun = seg.match(/\b(?:npm|pnpm|yarn|bun)\s+run\s+([A-Za-z0-9:_-]+)/i);
       if (segRun && !/^(test|build|lint|typecheck|check|unit|e2e|verify)(?::test)?$/i.test(segRun[1])) return true;
@@ -471,11 +580,9 @@ function touchesProduction(r, trustedScripts = null) {
       // local (chains resolved via packageScripts, or direct
       // local runners). curl/http clients, unknown binaries, and
       // unresolved scripts may reach production from any host.
-      const directLocal = /^\s*(node --test|bun test|pytest|go test|cargo test)(\s|$)/i.test(cmd);
       // A direct runner does not excuse the rest of the chain:
       // "node --test && npm run test" resolves EVERY segment.
-      if (!directLocal && resolvesLocally(cmd, trustedScripts) !== true) return true;
-      if (directLocal && resolvesLocally(cmd, trustedScripts) !== true) return true;
+      if (resolvesLocally(cmd, trustedScripts) !== true) return true;
       // Even a direct runner with shell substitution runs hidden
       // commands first (node --test $(curl ...)): never local.
       if (/\$\(|`[^`]*`|\$\{|>\(|<\(|\/dev\/(tcp|udp)\b|>&?\s*\/dev\//.test(cmd)) return true;
@@ -489,7 +596,7 @@ function touchesProduction(r, trustedScripts = null) {
       // contains any other segment (npm test && bash ship.sh): every
       // segment of a string entry must be a local test command.
       if (/https?:\/\//i.test(withoutTestSelectionValues(t))) return true;
-      const segs = t.split(/&&|\|\||[;|&\r\n]/).map((x) => x.trim()).filter((x) => x !== "");
+      const segs = splitCommandSegments(t);
       if (segs.length > 0 && segs.every((x) => isLocalTestCommand(x) && resolvesLocally(x, trustedScripts) === true)) return false;
       return true;
     }
@@ -542,7 +649,6 @@ function noPlaceholders(value) {
 function planTextualFieldsOk(r) {
   const isIdentKey = (k) => k === "id" || /Id$/.test(k) || k === "commit";
   const stripEnv = (v) => (Array.isArray(v) ? v.map(stripEnv) : (v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !isIdentKey(k)).map(([k, val]) => [k, stripEnv(val)])) : v));
-  const decisionText = Array.isArray(r.ownerDecisions) ? r.ownerDecisions.map((d) => d && d.decision).filter((x) => typeof x === "string") : [];
   // Scan EVERY textual field of the plan (no allowlist: an extra
   // free-text field carrying TBD must fail too). Identifier fields
   // (id, *Id, commit) keys are excluded by stripEnv but their
@@ -559,7 +665,6 @@ function planTextualFieldsOk(r) {
   };
   collectIdents(r);
   const fields = [stripEnv(r), r.provenance?.source, r.provenance?.producedAt];
-  void decisionText;
   return fields.every(noPlaceholders)
     && identValues.every((v) => v.trim() !== "" && !/\b(TBD|TODO|FIXME|XXX)\b/i.test(v) && !/appropriate handling/i.test(v));
 }
@@ -653,13 +758,41 @@ function doneWhenConcreteOk(p) {
     return shared.size >= 2;
   };
   if (Array.isArray(p?.acceptanceCriteria) && p.acceptanceCriteria.some(linkedCrit)) return true;
-  if (linkedText(p?.check)) return true;
+  // The phase check itself must be a verifiable statement to link:
+  // a bare label sharing words with the doneWhen ("status label
+  // green") is not a concrete check of it.
+  if (typeof p?.check === "string" && verifiable(p.check) && linkedText(p.check)) return true;
   const tests = Array.isArray(p?.tests) ? p.tests : [];
   for (const t of tests) {
     const txt = typeof t === "string" ? t : (t && typeof t === "object" && typeof t.command === "string" ? t.command : null);
     if (txt && linkedText(txt)) return true;
   }
   return false;
+}
+
+// Each acceptance criterion needs its OWN linked pass in
+// validationResults, applied identically to input artifacts
+// (authorizeApel) and produced artifacts (run structuralOk): a
+// pass record for an unrelated check never satisfies a criterion,
+// and one pass never covers two different criteria. Link forms
+// are unambiguous only: the check equals the criterion text, or
+// crit-N names the criterion by position.
+function criteriaLinked(criteria, validationResults) {
+  if (!Array.isArray(criteria) || !Array.isArray(validationResults)) return false;
+  // Distinct record per criterion: one pass never covers two
+  // criteria, not even two criteria with identical text.
+  const used = new Set();
+  return criteria.every((c, idx) => {
+    const at = validationResults.findIndex((v, vi) => {
+      if (used.has(vi) || !v || typeof v !== "object" || typeof v.check !== "string") return false;
+      if (v.check === c) return true;
+      const m = v.check.trim().match(/^crit-(\d+)$/i);
+      return !!m && Number(m[1]) - 1 === idx;
+    });
+    if (at < 0) return false;
+    used.add(at);
+    return true;
+  });
 }
 
 function stageFieldsOk(r, kind, trustedScripts = null) {
@@ -677,20 +810,20 @@ function stageFieldsOk(r, kind, trustedScripts = null) {
       // Every claim carries a source (Section 2: kind and source),
       // plus per-kind fields: observed source+date, owner
       // decision+by+date, inference reasoning, unsupported label.
-      && typeof c.claim === "string" && c.claim.trim() !== "" && !isPlaceholder(c.claim) && (typeof c.source === "string" && c.source.trim() !== "" || typeof c.provenance === "string" && c.provenance.trim() !== "")
-      && (c.claimKind !== "observed_fact" || (typeof c.source === "string" && c.source.trim() !== "" && isIsoDate(c.date)))
-      && (c.claimKind !== "owner_constraint" || (typeof c.decision === "string" && c.decision.trim() !== "" && typeof c.decisionBy === "string" && c.decisionBy.trim() !== "" && isIsoDate(c.decisionDate)))
-      && (c.claimKind !== "agent_inference" || (typeof c.reasoning === "string" && c.reasoning.trim() !== ""))
+      && typeof c.claim === "string" && c.claim.trim() !== "" && !isPlaceholder(c.claim) && (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) || typeof c.provenance === "string" && c.provenance.trim() !== "" && !isPlaceholder(c.provenance))
+      && (c.claimKind !== "observed_fact" || (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) && isIsoDate(c.date)))
+      && (c.claimKind !== "owner_constraint" || (typeof c.decision === "string" && c.decision.trim() !== "" && !isPlaceholder(c.decision) && typeof c.decisionBy === "string" && c.decisionBy.trim() !== "" && !isPlaceholder(c.decisionBy) && isIsoDate(c.decisionDate)))
+      && (c.claimKind !== "agent_inference" || (typeof c.reasoning === "string" && c.reasoning.trim() !== "" && !isPlaceholder(c.reasoning)))
       && (c.claimKind !== "unsupported_assumption" || c.labeledUnsupported === true || /unsupported|assumption/i.test(String(c.label ?? ""))));
   if (kind === "proposal") return Array.isArray(r.claims) && r.claims.length > 0
     && r.claims.every((c) => c && typeof c === "object" && ["observed_fact", "owner_constraint", "agent_inference", "unsupported_assumption"].includes(c.claimKind)
       // Every claim carries a source (Section 2: kind and source),
       // plus per-kind fields: observed source+date, owner
       // decision+by+date, inference reasoning, unsupported label.
-      && typeof c.claim === "string" && c.claim.trim() !== "" && !isPlaceholder(c.claim) && (typeof c.source === "string" && c.source.trim() !== "" || typeof c.provenance === "string" && c.provenance.trim() !== "")
-      && (c.claimKind !== "observed_fact" || (typeof c.source === "string" && c.source.trim() !== "" && isIsoDate(c.date)))
-      && (c.claimKind !== "owner_constraint" || (typeof c.decision === "string" && c.decision.trim() !== "" && typeof c.decisionBy === "string" && c.decisionBy.trim() !== "" && isIsoDate(c.decisionDate)))
-      && (c.claimKind !== "agent_inference" || (typeof c.reasoning === "string" && c.reasoning.trim() !== ""))
+      && typeof c.claim === "string" && c.claim.trim() !== "" && !isPlaceholder(c.claim) && (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) || typeof c.provenance === "string" && c.provenance.trim() !== "" && !isPlaceholder(c.provenance))
+      && (c.claimKind !== "observed_fact" || (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) && isIsoDate(c.date)))
+      && (c.claimKind !== "owner_constraint" || (typeof c.decision === "string" && c.decision.trim() !== "" && !isPlaceholder(c.decision) && typeof c.decisionBy === "string" && c.decisionBy.trim() !== "" && !isPlaceholder(c.decisionBy) && isIsoDate(c.decisionDate)))
+      && (c.claimKind !== "agent_inference" || (typeof c.reasoning === "string" && c.reasoning.trim() !== "" && !isPlaceholder(c.reasoning)))
       && (c.claimKind !== "unsupported_assumption" || c.labeledUnsupported === true || /unsupported|assumption/i.test(String(c.label ?? ""))))
     && Array.isArray(r.alternatives) && r.alternatives.length >= 2 && r.alternatives.length <= 5
     && r.alternatives.every((a) => a && typeof a === "object" && typeof a.name === "string" && a.name.trim() !== "" && typeof a.rankingEvidence === "string" && a.rankingEvidence.trim().length >= 10 && !isPlaceholder(a.rankingEvidence) && /\b(would|will|if|when|unless|until)\b[^.]*\b(rank|drop|rise|fall|switch|prefer|move|win|lose|outrank|overtake|change|increase|decrease)\b/i.test(a.rankingEvidence) && /\b(metric|data|evidence|observed|measured|test|result|survey|users?|usage|error|crash|latency|conversion|revenue|cost|ask|asks|fail|fails|failing|ev-\d|\d+%|evidenceRef|source)\b/i.test(a.rankingEvidence))
@@ -835,6 +968,9 @@ export function authorizeApel(input, route) {
   if (!Array.isArray(artifact.acceptanceCriteria) || artifact.acceptanceCriteria.length === 0 || artifact.acceptanceCriteria.some((c) => typeof c !== "string" || c.trim() === "") || !Array.isArray(artifact.validationResults) || artifact.validationResults.length === 0 || artifact.validationResults.some((v) => !v || typeof v !== "object" || typeof v.check !== "string" || v.check.trim() === "" || v.result !== "pass")) {
     return deny("artifact missing valid acceptanceCriteria/validationResults (each result must be a pass record)");
   }
+  if (!criteriaLinked(artifact.acceptanceCriteria, artifact.validationResults)) {
+    return deny("artifact validationResults must include a pass linked to each acceptance criterion (check equals the criterion text or crit-N names its position)");
+  }
   // Production-touching plans are structurally valid at Build time:
   // owner production-test approval gates EXECUTION of those tests
   // (checked in run() entry), never production of the plan itself.
@@ -904,8 +1040,10 @@ function routeForArtifact(input, natural, trustedScripts = null) {
 function executedLocalCheck(lc, trustedScripts = null) {
   if (!lc || typeof lc.check !== "string") return false;
   // Bypass admits ONE command only: "node --test && node --test"
-  // is two executions, never a single local check.
-  if (/&&|\|\||[;|&\r\n]/.test(lc.check)) return false;
+  // is two executions, never a single local check. Quote-aware:
+  // a separator inside a quoted pattern value is data, not a
+  // second command.
+  if (splitCommandSegments(lc.check).length !== 1) return false;
   // A self-declared "local" check whose command reaches production
   // (URL, publish/deploy, opaque script) never qualifies for bypass.
   const probe = { touchesProduction: false, tests: [lc.check] };
@@ -968,7 +1106,7 @@ export function routeApel(input, routeContext) {
   const planCommandOf = (t) => typeof t === "string" ? t : (t && typeof t.command === "string" ? t.command : null);
   const breakdownRaw = Array.isArray(input?.artifact?.workBreakdown) ? input.artifact.workBreakdown.flatMap((w) => (w && typeof w.tests === "string" ? [w.tests] : (Array.isArray(w?.tests) ? w.tests : []))) : [];
   const allPlanCommands = [...planTests, ...breakdownRaw].map(planCommandOf).filter((c) => typeof c === "string" && c.trim() !== "").map((c) => c.trim());
-  const planSingleCheck = allPlanCommands.length > 0 && allPlanCommands.every((c) => c === allPlanCommands[0]) && touchesProduction(input.artifact, trustedScripts) === false && !/(?:&&|\|\||[;|&\r\n])/.test(allPlanCommands[0]);
+  const planSingleCheck = allPlanCommands.length > 0 && allPlanCommands.every((c) => c === allPlanCommands[0]) && touchesProduction(input.artifact, trustedScripts) === false && splitCommandSegments(allPlanCommands[0]).length === 1;
   const localExecuted = executedLocalCheck(lc, trustedScripts);
   const planTestCommand = allPlanCommands.length > 0 ? allPlanCommands[0] : null;
   const localMatchesPlanTest = Boolean(lc) && planTestCommand !== null && typeof lc.check === "string" && lc.check.trim() === planTestCommand && allPlanCommands.every((c) => c === lc.check.trim());
@@ -1098,6 +1236,7 @@ export const apelLifecycle = {
         launchSubject = expected;
         const actual = input?.artifact?.subject;
         subjectOk = Boolean(expected && actual && typeof expected.log === "string" && expected.log.trim() !== ""
+          && briefSubjectMatches(input?.artifact?.brief?.subject, expected.log)
           && actual.log === expected.log
           && sameSubDiff(expected, actual)
           && typeof expected['status --porcelain -uall'] === "string"
@@ -1189,7 +1328,6 @@ export const apelLifecycle = {
         throw err;
       }
     }
-    ctx.phase?.(step);
     // The stopping rule is declared BEFORE the review runs, never
     // after it concludes: at Verify the host fixes the rule (the
     // input's declared rule when it passes the default/stricter
@@ -1282,9 +1420,20 @@ export const apelLifecycle = {
         }
       } finally {
         // A grant that reports failure may already have taken
-        // effect: revoke scoped immediately in finally (Round 150).
+        // effect host-side: confirm revocation (bounded retries)
+        // before the denial propagates; never proceed on an
+        // unconfirmed scoped capability (Round 150).
         if (prodApproved && !restricted) {
-          try { await ctx.restrictTestCapability("no-production-tests"); } catch { /* best-effort cleanup; the denial above decides */ }
+          let revokeConfirmed = false;
+          for (let attempt = 0; attempt < 3 && !revokeConfirmed; attempt++) {
+            try { revokeConfirmed = Boolean(await ctx.restrictTestCapability("no-production-tests")); } catch { revokeConfirmed = false; }
+          }
+          if (!revokeConfirmed) {
+            const err = new Error(`APEL authorization denied for step ${step}: scoped production-test capability could not be confirmed revoked after a failed grant; explicit host-side revocation is required before any further run`);
+            err.code = "APEL_NOT_AUTHORIZED";
+            err.step = step;
+            throw err;
+          }
         }
       }
     }
@@ -1296,6 +1445,10 @@ export const apelLifecycle = {
     let agentFailure = null;
     let testRevoked = !prodApproved;
     try {
+      // Phase start is signalled only here: every pre-agent gate
+      // (stopping-rule validation, git subject, capability
+      // restrictions) has passed, right before the agent runs.
+      ctx.phase?.(step);
       result = await ctx.agent(
         ctx.prompt(
         "Run APEL {step}. Produce the {artifact} artifact for the task below. During Launch you produce the release_record only. Tagging and publishing are executed by the host via ctx.executeRelease after ctx.verifyRelease passes on your record; you have no publish capability in this step and must not attempt any. Launch succeeds only after the host executes the release.\n\nTask: {task}\nPrior artifact: {prior}\nTyped artifact ({typedArtifactState}): {typedArtifact}\nResearch (pi-data-search): {research}\nReview subject (Verify only): compute from git log, git diff, git status --porcelain -uall; never from the task summary. Record subject.untrackedFingerprint exactly as provided here: {untrackedFingerprint}. Record the 5-part brief (subject, claimed outcome, constraints, known risks, anti-steering), the stopping rule, Q0, findings classified INTRODUCED/PRE-EXISTING, and the round number in the review_record.\nStopping rule (declared before the review; record it verbatim): {stoppingRule}\nSkipped steps (record in produced artifact): {skipped}\nLocal check record: {localCheck}",
@@ -1349,6 +1502,7 @@ export const apelLifecycle = {
       && Array.isArray(artifact.acceptanceCriteria) && artifact.acceptanceCriteria.length > 0 && artifact.acceptanceCriteria.every((c) => typeof c === "string" && c.trim() !== "")
       && Array.isArray(artifact.validationResults) && artifact.validationResults.length > 0
       && artifact.validationResults.every((v) => v && typeof v === "object" && typeof v.check === "string" && v.check.trim() !== "" && v.result === "pass")
+      && criteriaLinked(artifact.acceptanceCriteria, artifact.validationResults)
       && stageFieldsOk(artifact, kind, trustedScripts);
     // Skip authority is verified on the INPUT (localCheck.ownerDecision
     // or the typed plan): the produced artifact need not repeat it.
@@ -1499,16 +1653,9 @@ export const apelLifecycle = {
       // subject: an explicit differing subject (another commit/log)
       // fails; a descriptive label that does not claim a different
       // log/diff/status is prose, not a competing subject claim.
-      const headLine = typeof expected?.log === "string" ? expected.log.split("\n")[0] : "";
-      const headHash = headCommitFromLog(expected?.log ?? "");
-      const briefSubject = typeof result?.brief?.subject === "string" ? result.brief.subject.trim() : "";
-      // Bound to the verified subject: exact log, the log head line,
-      // or a label carrying the HEAD hash — a hash-less arbitrary
-      // label (or one naming a different hash) never passes.
-      const briefSubjectOk = briefSubject === ""
-        || result.brief.subject === expected?.log
-        || (headLine !== "" && briefSubject.includes(headLine))
-        || (headHash !== null && briefSubject.toLowerCase().includes(headHash));
+      // Bound to the verified subject under the same rule Launch
+      // applies to its input record (briefSubjectMatches).
+      const briefSubjectOk = briefSubjectMatches(result?.brief?.subject, expected?.log);
       const match = expected && actual && typeof expected.log === "string" && expected.log.trim() !== "" && actual.log === expected.log && sameSubDiff(expected, actual) && typeof expected['status --porcelain -uall'] === "string" && actual['status --porcelain -uall'] === expected['status --porcelain -uall'] && briefSubjectOk && (!subjectHasUntracked(expected['status --porcelain -uall']) || actual.untrackedFingerprint === untrackedFingerprintOf(expected));
       if (!match) {
         const err = new Error("APEL produced artifact invalid for step Verify: review subject must match the workflow-computed git log/diff/status --porcelain -uall output");
