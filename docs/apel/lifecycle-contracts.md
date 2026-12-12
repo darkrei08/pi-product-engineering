@@ -38,6 +38,74 @@ Rules:
 - The router function MUST be pure: same input kind + artifact state, same
   next step. Ambiguity resolves to the earlier step, never a later one.
 
+Routing is not authorization (R3-03). The pure router `routeApel`
+selects the earliest step the typed artifact present can enter, with
+the `inputKind` naming the intended step: without a typed artifact
+that `authorizeApel` admits for that step, the router floors to the
+earliest enterable step (usually Discover) and `apelLifecycle.run`
+refuses to execute any later phase.
+The table above therefore names the intended step per input kind,
+not the executed route: e.g. `build_candidate` without a typed
+`plan` floors to Discover in the router and never executes Verify.
+`apelLifecycle.run` refuses to execute a phase without a typed artifact
+passing `authorizeApel`. Free-text `priorArtifact` is display-only
+context and never authorizes any step: a string containing
+"review record" does not enter Launch, and `inputKind` alone never does.
+
+Typed artifact contract (schemaVersion 1, smallest useful shape):
+`{kind, schemaVersion, id, provenance:{source, commit?, producedAt},
+evidenceRefs[], verification:{status, checks[]}, ownerDecisions[],
+acceptanceCriteria[], validationResults[]}`. Required kind per step:
+Define <- research_note, Design <- proposal, Build <- jobs_map,
+Verify <- plan, Launch <- review_record, Learn <- release_record.
+Missing field, wrong kind, empty owner decision, or non-passed
+verification denies execution. The verified typed artifact is passed
+to the phase agent in the prompt.
+
+The gate validates receipt-shaped proofs (GGA status/provider/runner/
+commit/outputDigest, release manifestVersion + artifactProof digest +
+releaseChecks exit codes). Re-verifying those receipts against the live
+GGA run, the real package manifest, and the built artifact is the
+caller/release workflow duty (Section 5); this pure gate never claims
+to have executed them. shortcut: in-process receipt validation only,
+upgrade when a caller-side verifier runs GGA/manifest checks.
+
+Produced artifacts are validated structurally only (kind, schema,
+provenance, evidence, verification status/checks, stage fields). They
+MUST NOT be required to already carry the owner approval for the next
+step: approval to ENTER a step is checked by `authorizeApel` on the
+input artifact at execution time, never as a precondition on producing
+the artifact. Launch execution additionally requires the caller-side
+`verifyGga(artifact)` check to confirm the review record against the
+live GGA run; a receipt-shaped artifact alone never authorizes Launch.
+Launch completes only after the host executes the release: after
+`ctx.verifyRelease(result)` passes on the produced release_record,
+the host runs tag/publish via `ctx.executeRelease(result)`; without
+that execution Launch is denied, never reported complete.
+
+Owner decisions in the artifact are records, not trusted authority:
+the gate validates their shape and wording only. Execution requires
+the trusted workflow context to confirm them first: `apelLifecycle.run`
+calls `ctx.verifyOwnerDecision(decisions)` (artifact decisions and the
+bypass `localCheck.ownerDecision`) and denies the step when the
+verifier is absent or refuses. Verifying that a decision really came
+from the owner (signed record, issue/PR comment, or equivalent trusted
+source) is the caller workflow duty behind that verifier, exactly like
+GGA receipt verification. shortcut: verifier absence denies (fail
+closed); the trusted-source check itself lives in the caller workflow,
+not in this pure gate.
+
+One-minute bypass: only with `oneMinuteCheck:true` AND
+`behaviorChange:false`, entering at Verify with skipped steps recorded.
+It never authorizes Launch/Learn and never skips Verify evidence. An
+executed local check record is ALWAYS required — including when a
+typed plan is present (a plan alone is intent, never execution
+evidence): `{noBehaviorSurface:true, check, result:"pass",
+evidenceRef, durationSeconds (measured, 0-60), ownerDecision}`
+naming the owner decision to skip the phases, confirmed by the
+trusted `ctx.verifyLocalCheck`. The check must be a single
+unchained command matching the plan test when a plan is present.
+
 ## 2. Proposal contract
 
 Source: phuryn/product-engineering@620997e47bab98022d0de05bffd11b8edbd4b639
@@ -105,9 +173,15 @@ Source: phuryn/product-engineering@620997e47bab98022d0de05bffd11b8edbd4b639
 `agent-harness/skills/independent-review/SKILL.md:41-69,113-184`
 (contract text only; its CLI wrapper and reviewer selection are rejected).
 
-- Subject MUST be computed from git (`log`, `diff`, `status --porcelain
+- Subject MUST be computed from git (`log`, `diff`, `diff --cached`, `status --porcelain
   -uall`), never from the author's summary. The author summary is evidence,
-  not scope.
+  not scope. `status --porcelain -uall` lists untracked filenames without
+  their contents, so when untracked files are present the host subject
+  carries an `untrackedFingerprint` over their contents: it must be
+  identical before and after the review, repeated in the record's subject,
+  and matched again at Launch. A scoped production-test capability granted
+  for Verify is revoked to `no-production-tests` in a `finally` after the
+  agent, success or failure.
 - Reviewer brief has five parts: subject, claimed outcome, constraints,
   known risks, and an explicit anti-steering line ("find what is wrong;
   do not validate the author's framing").
