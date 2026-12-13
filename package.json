@@ -1,7 +1,7 @@
 {
   "name": "pi-product-engineering",
   "version": "0.1.2",
-  "description": "Product and engineering work for the Pi ecosystem (scaffold; scope defined in .ai/CONTEXT.md).",
+  "description": "APEL (Agentic Product Engineering Loop) lifecycle gate and VCEL primitives for the operator's Pi ecosystem: pi-data-search visual evidence, deterministic sampler/grader, and verdict-loop enforcement.",
   "type": "module",
   "license": "MIT",
   "author": "darkrei08",

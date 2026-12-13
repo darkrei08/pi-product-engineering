@@ -32,6 +32,17 @@ test("package.json files[] covers every runtime/docs path the install needs", ()
   }
 });
 
+test("publish workflow gates on tests, smoke, and fail-closed integrity", () => {
+  const yml = readFileSync(join(ROOT, ".github/workflows/publish.yml"), "utf8");
+  assert.match(yml, /Run deterministic tests/);
+  assert.match(yml, /npm test/);
+  assert.match(yml, /scripts\/package-smoke\.mjs/);
+  assert.match(yml, /\.dist\.shasum/);
+  assert.match(yml, /already published with different contents/);
+  assert.doesNotMatch(yml, /No test suite exists yet/);
+  assert.doesNotMatch(yml, /npm pack --dry-run/);
+});
+
 test("skill script references resolve package-relative, never CWD-relative", () => {
   const skill = readFileSync(join(ROOT, "skills/apel-verdict-loop/SKILL.md"), "utf8");
   assert.match(skill, /relative to the pi-product-engineering package\s+root/);
