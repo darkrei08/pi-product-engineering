@@ -128,6 +128,57 @@ test("gitSubject derivation reads fixed git commands via ctx.shell", async () =>
   assert.deepEqual(seen, ["git log -1 --format=%H %s", "git diff", "git diff --cached", "git status --porcelain -uall"]);
 });
 
+test("canonical research_search: records consumed directly, shell untouched", async () => {
+  const { ctx, calls } = nativeOnlyCtx(researchNote());
+  let shellCalls = 0;
+  ctx.shell = async () => { shellCalls++; return { exitCode: 1, stdout: "", stderr: "must not be used" }; };
+  ctx.tools = {
+    research_search: async (args) => {
+      assert.equal(args.query, "fixture idea");
+      assert.equal(args.maxCandidates, 5);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "https://example.com/a" }, text: "evidence" }, { citation: { url: "javascript:alert(1)" }, text: "bad" }], failures: [], discovery: { provider: "donsetch" } }) }], details: { records: 1 } };
+    },
+  };
+  const out = await apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx);
+  assert.equal(out.step, "Discover");
+  assert.equal(out.research.source, "pi-data-search:research_search");
+  assert.equal(out.research.provider, "donsetch");
+  assert.deepEqual(out.research.refs, ["https://example.com/a"]);
+  assert.equal(out.research.records.length, 1);
+  assert.equal(shellCalls, 0);
+  assert.equal(calls.agent.length, 1);
+  assert.deepEqual(calls.agent[0].options.tools, ["read", "grep", "find", "ls"]);
+});
+
+test("canonical research_search negatives: empty, invalid, credential-bearing records denied", async () => {
+  const cases = [
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "failed", code: "NO_SEARCH_PROVIDER", records: [], failures: [] }) }] }],
+    ["not json at all"],
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "https://user:pass@example.com/a" } }] }) }] }],
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "file:///etc/passwd" } }] }) }] }],
+  ];
+  for (const [raw] of cases) {
+    const { ctx, calls } = nativeOnlyCtx(researchNote());
+    ctx.tools = { research_search: async () => raw };
+    await assert.rejects(
+      apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx),
+      (err) => err.code === "APEL_NOT_AUTHORIZED" && /research_search/.test(err.message),
+    );
+    assert.equal(calls.agent.length, 0);
+  }
+});
+
+test("agent.create is narrowed like agent() on Discover (no create bypass)", async () => {
+  const created = [];
+  const ctx = {
+    agent: Object.assign(async () => null, { create: (opts) => { created.push(opts); return { name: opts.name }; } }),
+  };
+  const composed = composeCapabilities(ctx, { step: "Discover" });
+  composed.agent.create({ name: "apel-Discover", tools: ["bash", "read"] });
+  assert.deepEqual(created[0].tools, ["read", "grep", "find", "ls"]);
+  assert.ok(created[0].excludeTools.includes("bash"));
+});
+
 test("resolvePackageScripts derivation reads on-disk package.json only", () => {
   const dir = mkdtempSync(join(tmpdir(), "apel-pkg-"));
   try {
