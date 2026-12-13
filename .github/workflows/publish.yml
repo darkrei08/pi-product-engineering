@@ -1,9 +1,14 @@
 name: Release & Publish
 
 # Publication flow: tag v* only -> verify tag == package version and HEAD ==
-# tagged commit -> npm trusted publishing (OIDC) with provenance -> GitHub
-# Release from CHANGELOG.md. Publish BEFORE creating the release so a failed
-# publish never leaves an orphan GitHub Release (EAHG-02 D-1 / IMP-03 F-1).
+# tagged commit -> deterministic tests + isolated package smoke -> npm
+# trusted publishing (OIDC) with provenance -> GitHub Release from
+# CHANGELOG.md. Publish BEFORE creating the release so a failed publish
+# never leaves an orphan GitHub Release (EAHG-02 D-1 / IMP-03 F-1). If the
+# version already exists on npm, the registry dist.shasum must match the
+# locally packed tarball shasum, or the workflow fails closed: a
+# pre-existing version never silently authorizes a release of different
+# package contents.
 # One-time prerequisite on npmjs.com: configure this package's Trusted Publisher
 # as GitHub Actions, owner darkrei08, repository pi-product-engineering,
 # workflow publish.yml, environment npm-publish. No NPM_TOKEN secret is used.
@@ -42,10 +47,18 @@ jobs:
       - name: Use npm with trusted publishing support
         run: npm install --global 'npm@^11.15.0'
 
-      # No test suite exists yet; when one lands, replace the pack dry-run
-      # with `npm test` (and scripts/check.mjs if added), as in pi-herdr-orchestration.
-      - name: Verify package tarball
-        run: npm pack --dry-run
+      # The tagged checkout must pass the same deterministic checks as CI
+      # before anything is published: full test suite, then the isolated
+      # package smoke (real pack + contents + install in a foreign dir +
+      # sampler/grader/verdict-check chain + tamper rejection).
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Run deterministic tests
+        run: npm test
+
+      - name: Verify package tarball and smoke
+        run: node scripts/package-smoke.mjs
 
       - name: Resolve Release Tag & Version
         id: resolve-tag
@@ -127,7 +140,22 @@ jobs:
           LOOKUP_RC=$?
           set -e
           if [ "$LOOKUP_RC" -eq 0 ]; then
-            echo "$PACKAGE@$VERSION is already published to npm; skipping."
+            # Already published: only identical contents may proceed to the
+            # GitHub Release step. Compare registry dist.shasum against the
+            # locally packed tarball shasum; mismatch or missing integrity
+            # metadata fails closed.
+            REG_JSON=$(npm view "$PACKAGE@$VERSION" --json) || {
+              echo "error: registry metadata lookup failed for $PACKAGE@$VERSION; refusing to release" >&2
+              exit 1
+            }
+            REG_SHASUM=$(printf '%s' "$REG_JSON" | jq -r '.dist.shasum // empty')
+            PACK_JSON=$(npm pack --json --pack-destination "$RUNNER_TEMP")
+            LOCAL_SHASUM=$(printf '%s' "$PACK_JSON" | jq -r '[.[]][0].shasum // empty')
+            if [ -z "$REG_SHASUM" ] || [ -z "$LOCAL_SHASUM" ] || [ "$REG_SHASUM" != "$LOCAL_SHASUM" ]; then
+              echo "error: $PACKAGE@$VERSION already published with different contents (registry shasum '${REG_SHASUM:-missing}' != local '${LOCAL_SHASUM:-missing}'); refusing to create/update GitHub Release" >&2
+              exit 1
+            fi
+            echo "$PACKAGE@$VERSION is already published to npm with identical contents (shasum match); skipping publish."
           elif printf '%s' "$LOOKUP_OUT" | grep -Eq '404|E404'; then
             echo "Publishing $PACKAGE@$VERSION to npm registry with GitHub OIDC..."
             npm publish --access public --provenance
