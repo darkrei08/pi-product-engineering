@@ -56,6 +56,7 @@ function decodePpm(buf) {
 function decodePng(buf) {
   let ihdr = null;
   let palette = null;
+  let trns = null;
   const idat = [];
   let pos = 8;
   let seenIend = false;
@@ -73,6 +74,7 @@ function decodePng(buf) {
     const data = buf.subarray(dataStart, dataEnd);
     if (type === "IHDR") ihdr = data;
     else if (type === "PLTE") palette = data;
+    else if (type === "tRNS") trns = data;
     else if (type === "IDAT") idat.push(Buffer.from(data));
     else if (type === "IEND") { seenIend = true; break; }
     pos = dataEnd + 4;
@@ -123,16 +125,28 @@ function decodePng(buf) {
   }
 
   const rgb = new Uint8Array(width * height * 3);
+  // Transparent pixels have no measured visible color (no known
+  // background to composite over), so a capture containing any is
+  // rejected rather than letting hidden RGB become a token.
+  const transparent = () => fail("UnsupportedPng", "capture contains transparent pixels; not measurable evidence");
   if (colorType === 2) {
     rgb.set(recon);
+    if (trns && trns.length >= 6) {
+      const tr = trns.readUInt16BE(0), tg = trns.readUInt16BE(2), tb = trns.readUInt16BE(4);
+      for (let i = 0; i < recon.length; i += 3) {
+        if (recon[i] === tr && recon[i + 1] === tg && recon[i + 2] === tb) transparent();
+      }
+    }
   } else if (colorType === 6) {
     for (let i = 0, j = 0; i < recon.length; i += 4, j += 3) {
+      if (recon[i + 3] !== 255) transparent();
       rgb[j] = recon[i]; rgb[j + 1] = recon[i + 1]; rgb[j + 2] = recon[i + 2];
     }
   } else {
     for (let i = 0; i < recon.length; i++) {
       const p = recon[i] * 3;
       if (p + 2 >= palette.length) fail("CorruptPng", `palette index ${recon[i]} out of range`);
+      if (trns && recon[i] < trns.length && trns[recon[i]] !== 255) transparent();
       rgb[i * 3] = palette[p]; rgb[i * 3 + 1] = palette[p + 1]; rgb[i * 3 + 2] = palette[p + 2];
     }
   }
@@ -199,7 +213,7 @@ function sampleControls(image, controls) {
     const r = median(rs), g = median(gs), b = median(bs);
     const hex = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0").toUpperCase()).join("");
     sampled.push({
-      id, role, hex, rgb: [r, g, b], source: "screenshot",
+      id, role, hex, rgb: [r, g, b], source: "screenshot", rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
       pixels_sampled: rs.length, ...(clipped ? { clipped: true } : {}),
     });
   }
@@ -253,9 +267,12 @@ function verifySpotCheck(capture) {
   }
   // Recompute the deterministic selection from controls: the manifest must
   // be exactly what the sampler would emit, not a human-picked subset.
-  const expectedIds = Array.isArray(capture.controls)
-    ? buildSpotCheck(capture.controls).entries.map((e) => e.id)
-    : [];
+  const expected = Array.isArray(capture.controls) ? buildSpotCheck(capture.controls) : null;
+  const expectedIds = expected ? expected.entries.map((e) => e.id) : [];
+  const expectedComplete = expected ? expected.complete : false;
+  if (spot.complete !== expectedComplete) {
+    fail("SpecError", `spot_check.complete must be ${expectedComplete} for this control set; got ${JSON.stringify(spot.complete)}`);
+  }
   const actualIds = spot.entries.filter((e) => e && typeof e.id === "string").map((e) => e.id);
   if (JSON.stringify(actualIds) !== JSON.stringify(expectedIds)) {
     fail("SpecError", `spot_check entries must be the deterministic selection [${expectedIds.join(", ")}]; got [${actualIds.join(", ")}]`);
@@ -268,11 +285,20 @@ function verifySpotCheck(capture) {
     if (seen.has(entry.id)) fail("SpecError", `duplicate spot_check entry id "${entry.id}"`);
     seen.add(entry.id);
     if (!normalizeHex(entry.hex)) fail("SpecError", `spot_check entry "${entry.id}" has an invalid measured hex`);
+    if (entry.human_hex !== null && !normalizeHex(entry.human_hex)) {
+      fail("SpecError", `spot_check entry "${entry.id}" human_hex must be null or a valid color`);
+    }
     if (entry.source !== "screenshot") fail("SpecError", `spot_check entry "${entry.id}" source must be "screenshot"`);
     const control = controlsById.get(entry.id);
     if (!control) fail("SpecError", `spot_check entry "${entry.id}" is absent from controls`);
     if (entry.hex !== control.hex) {
       fail("SpecError", `spot_check entry "${entry.id}" hex ${JSON.stringify(entry.hex)} does not match controls hex ${JSON.stringify(control.hex)}`);
+    }
+    if (entry.role !== control.role) {
+      fail("SpecError", `spot_check entry "${entry.id}" role ${JSON.stringify(entry.role)} does not match controls role ${JSON.stringify(control.role)}`);
+    }
+    if (JSON.stringify(entry.rgb) !== JSON.stringify(control.rgb)) {
+      fail("SpecError", `spot_check entry "${entry.id}" rgb ${JSON.stringify(entry.rgb)} does not match controls rgb ${JSON.stringify(control.rgb)}`);
     }
   }
   let matched = 0, mismatched = 0, unverified = 0;
