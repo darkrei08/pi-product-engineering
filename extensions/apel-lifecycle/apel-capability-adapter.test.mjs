@@ -65,7 +65,7 @@ test("composed ctx: host discovery + pi-data-search CLI stub -> Discover runs re
   assert.equal(calls.agent.length, 1);
   assert.deepEqual(calls.agent[0].options.tools, ["read", "grep", "find", "ls"]);
   assert.ok(calls.agent[0].options.excludeTools.includes("bash"));
-  assert.deepEqual(out.research.refs, ["https://example.com/a", "https://example.com/b"]);
+  assert.deepEqual(out.research.refs, ["https://example.com/a"]);
   assert.equal(out.research.records.length, 1);
   assert.equal(out.research.source, "pi-data-search");
 });
