@@ -101,11 +101,33 @@ loop end (two outcomes plus the no-evidence state), e.g. `{verdict: "pass"|"fail
 
 State the NOT VERIFIED reasons explicitly in the artifact/ledger.
 
+Mechanical boundary check (R3-05): record the loop as a ledger
+artifact (judge declaration, one operator ASK confirmation per
+round, per-round iteration snapshots, blocking IDs, capture+grader
+evidence files with sha256 hashes and timestamps) and run
+`node "$APEL_PKG/scripts/apel/verdict-check.mjs" --ledger <ledger.json> --out <report.json>`
+(exit 0 pass / 1 fail, NOT VERIFIED, or blocked / 2 malformed).
+The checker recomputes the verdict and never trusts the claimed one:
+judge mutations, a missing per-round operator ASK confirmation,
+rounds over the cap, any two consecutive non-improving iterations,
+and missing, unhashed, digest-mismatched, or stale evidence each
+block mechanically (evidence files are digest-verified, freshness
+uses file mtime against the real clock, and a pass requires a
+passing grader report for the ledger taskId). Trust boundary: the
+standalone checker enforces presence, order, consistency, digests,
+and file times on the ledger artifact; operator identity and
+declared timestamps are attestations that hosted runs must supply
+through the trusted host channel, never from builder artifacts. The ledger is
+a caller-provided evidence input like a grader spec; persistence
+stays in Engram + `.ai/` as above, no second state system.
+
 ## Out of scope
 
 - Executing this loop is not part of delivering this skill; without a
   real product target, no live verdict is claimed.
 - Capture/grader changes (Primitives 1-2 own those scripts).
+  The verdict checker is Primitive 3's boundary validator, not a
+  capture or grader change.
 - Any runtime install, competing browser boundary, or second state
   system.
 
