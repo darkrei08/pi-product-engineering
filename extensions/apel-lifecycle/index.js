@@ -1,4 +1,7 @@
 import { registerWorkflowExtension } from "pi-extensible-workflows";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // Section 1 of docs/apel/lifecycle-contracts.md. Keys are the input kinds the
 // launch note (docs/apel/lifecycle-launch.md) documents.
@@ -1143,6 +1146,153 @@ export function routeApel(input, routeContext) {
   return { step: route.step, artifact: route.artifact, skipped: [] };
 }
 
+// WCB Wave A adapter (docs/apel/capability-matrix.md, ADR 0003):
+// pi-extensible-workflows 6.4.0 passes a frozen native-only context
+// (agent, shell, tools, prompt, phase, ...) and none of the trusted
+// ctx.* capabilities this gate consumes. This composition stays
+// inside the trusted extension code: missing capabilities are
+// derived only from host channels (ctx.shell fixed commands,
+// ctx.tools discovery calls, on-disk package.json) and only where
+// the derivation is a real host-side enforcement or verification.
+// Everything else stays absent, so the fail-closed gates below deny
+// exactly as before. Native ctx capabilities always win.
+// shortcut: package.json is read synchronously from disk because the
+// gate calls resolvePackageScripts() without await; upgrade to a
+// journaled ctx.shell derivation if PEW ever awaits it.
+function shellText(ctx, command) {
+  return (async () => {
+    const res = await ctx.shell(command);
+    if (!res || res.exitCode !== 0 || typeof res.stdout !== "string") throw new Error(`host shell failed: ${command}`);
+    return res.stdout;
+  })();
+}
+function stripOneEol(text) {
+  return text.endsWith("\r\n") ? text.slice(0, -2) : text.endsWith("\n") ? text.slice(0, -1) : text;
+}
+async function gitSubjectFromShell(ctx) {
+  try {
+    const log = stripOneEol(await shellText(ctx, "git log -1 --format=%H %s"));
+    const diff = stripOneEol(await shellText(ctx, "git diff"));
+    const cached = stripOneEol(await shellText(ctx, "git diff --cached"));
+    const status = stripOneEol(await shellText(ctx, "git status --porcelain -uall"));
+    const subject = { log, diff, "diff --cached": cached, "status --porcelain -uall": status };
+    if (subjectHasUntracked(status)) {
+      const listed = await shellText(ctx, "git ls-files --others --exclude-standard -z");
+      const paths = listed.split("\0").filter(Boolean).sort();
+      const cwd = typeof ctx?.run?.cwd === "string" ? ctx.run.cwd : process.cwd();
+      const hash = createHash("sha256");
+      for (const p of paths) {
+        hash.update(p);
+        hash.update("\0");
+        hash.update(readFileSync(join(cwd, p)));
+        hash.update("\0");
+      }
+      subject.untrackedFingerprint = hash.digest("hex");
+    }
+    return subject;
+  } catch { return undefined; }
+}
+function packageScriptsFromDisk(ctx) {
+  try {
+    const cwd = typeof ctx?.run?.cwd === "string" ? ctx.run.cwd : process.cwd();
+    const pkg = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
+    const scripts = pkg?.scripts;
+    if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) return undefined;
+    if (!Object.values(scripts).every((v) => typeof v === "string")) return undefined;
+    return scripts;
+  } catch { return undefined; }
+}
+function discoveredUrls(raw) {
+  const text = typeof raw === "string" ? raw : JSON.stringify(raw ?? "");
+  const urls = [];
+  for (const m of text.matchAll(/https?:\/\/[^\s"'\\\])}>,]+/g)) {
+    const url = m[0].replace(/[.,;]+$/, "");
+    try { const u = new URL(url); if (u.protocol === "http:" || u.protocol === "https:") { if (!urls.includes(url)) urls.push(url); } } catch { /* skip */ }
+    if (urls.length >= 10) break;
+  }
+  return urls;
+}
+function shellQuote(value) {
+  return `'${String(value).replace(/'/g, `'\\''`)}'`;
+}
+async function piDataSearchBin(ctx) {
+  const envBin = process.env.APEL_PI_DATA_SEARCH_BIN;
+  if (typeof envBin === "string" && envBin.trim() !== "") return envBin.trim();
+  try {
+    const found = stripOneEol(await shellText(ctx, "command -v pi-data-search")).trim();
+    if (found !== "") return found;
+  } catch { /* fall through */ }
+  try {
+    const home = process.env.HOME ?? "";
+    const candidate = `${home}/.agents/skills/pi-data-search/bin/search.mjs`;
+    await shellText(ctx, `test -f ${shellQuote(candidate)}`);
+    return candidate;
+  } catch { return undefined; }
+}
+function dataSearchDenied(message) {
+  const err = new Error(`APEL authorization denied for step Discover: ${message}`);
+  err.code = "APEL_NOT_AUTHORIZED";
+  err.step = "Discover";
+  return err;
+}
+async function dataSearchFromTools(ctx, query) {
+  if (typeof query !== "string" || query.trim() === "") throw dataSearchDenied("ctx.dataSearch (pi-data-search) is required for research execution");
+  let urls = [];
+  let provider;
+  const toolFailures = [];
+  for (const name of ["exa", "web_search"]) {
+    const tool = ctx?.tools?.[name];
+    if (typeof tool !== "function") { toolFailures.push(`${name}: unavailable`); continue; }
+    try {
+      urls = discoveredUrls(await tool({ query }));
+      if (urls.length > 0) { provider = name; break; }
+      toolFailures.push(`${name}: no URLs in result`);
+    } catch (e) { urls = []; toolFailures.push(`${name}: ${String(e?.message ?? e).slice(0, 200)}`); }
+  }
+  if (urls.length === 0) throw dataSearchDenied(`no host discovery tool (exa/web_search) returned URLs for pi-data-search [${toolFailures.join("; ")}]`);
+  if (typeof ctx?.shell !== "function") throw dataSearchDenied("pi-data-search evidence shaping requires ctx.shell (host CLI)");
+  const bin = await piDataSearchBin(ctx);
+  if (bin === undefined) throw dataSearchDenied("pi-data-search CLI not resolvable (APEL_PI_DATA_SEARCH_BIN, PATH, or ~/.agents/skills/pi-data-search/bin/search.mjs)");
+  const urlArgs = urls.map((u) => `--url ${shellQuote(u)}`).join(" ");
+  let out;
+  try { out = await shellText(ctx, `node ${shellQuote(bin)} --json --max-results 10 --max-chars 12000 ${urlArgs}`); }
+  catch { throw dataSearchDenied("pi-data-search CLI failed to produce evidence records"); }
+  let parsed;
+  try { parsed = JSON.parse(out); } catch { throw dataSearchDenied("pi-data-search CLI output was not JSON evidence"); }
+  if (!parsed || !Array.isArray(parsed.records) || parsed.records.length === 0) throw dataSearchDenied("pi-data-search returned no evidence records");
+  return { refs: urls, records: parsed.records, failures: Array.isArray(parsed.failures) ? parsed.failures : [], provider, source: "pi-data-search" };
+}
+export function composeCapabilities(ctx, stepRef) {
+  if (!ctx || typeof ctx !== "object") return ctx;
+  const out = { ...ctx };
+  const hasShell = typeof ctx.shell === "function";
+  if (typeof ctx.resolvePackageScripts !== "function") out.resolvePackageScripts = () => packageScriptsFromDisk(ctx);
+  if (typeof ctx.gitSubject !== "function" && hasShell) out.gitSubject = () => gitSubjectFromShell(ctx);
+  if (typeof ctx.dataSearch !== "function" && (hasShell || ctx.tools)) out.dataSearch = (q) => dataSearchFromTools(ctx, q);
+  // Restriction composition is enforcement, not attestation: it is
+  // derived only for Discover, by narrowing the child tool ceiling
+  // to read-only inspection tools before ctx.agent runs. Every other
+  // step, and every publish grant, stays absent (fail closed).
+  if (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function") {
+    if (typeof ctx.restrictPublishCapability !== "function") {
+      out.restrictPublishCapability = async (mode) => stepRef.step === "Discover" && mode === "none";
+    }
+    if (typeof ctx.restrictTestCapability !== "function") {
+      out.restrictTestCapability = async (mode) => stepRef.step === "Discover" && mode === "no-production-tests";
+    }
+    const origAgent = ctx.agent;
+    if (typeof origAgent === "function") {
+      const wrapped = async (promptText, options) => {
+        const narrow = stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
+        return origAgent(promptText, narrow ? { ...(options ?? {}), tools: ["read", "grep", "find", "ls"], excludeTools: ["bash", "write", "edit"] } : options);
+      };
+      if (typeof origAgent.create === "function") wrapped.create = origAgent.create;
+      out.agent = wrapped;
+    }
+  }
+  return out;
+}
+
 export const apelLifecycle = {
   description:
     "Route an APEL input kind to its next lifecycle step and run one agent for that step's artifact.",
@@ -1173,6 +1323,8 @@ export const apelLifecycle = {
     additionalProperties: false,
   },
   async run(input, ctx) {
+    const stepRef = { step: null };
+    ctx = composeCapabilities(ctx, stepRef);
     // Routing must see the same trusted script resolution as the
     // authorization gate below: resolve once from the trusted host
     // channel (ctx), never from the input artifact.
@@ -1186,6 +1338,7 @@ export const apelLifecycle = {
       } catch { return null; }
     })();
     const { step, artifact: artifactName, skipped } = routeApel(input, { packageScripts: runTrustedScripts });
+    stepRef.step = step;
     // Authorization gate: routing never executes by itself. Discover
     // needs no prerequisite; every later step needs a typed artifact
     // verified by authorizeApel. Bypass (Verify only, behaviorChange
