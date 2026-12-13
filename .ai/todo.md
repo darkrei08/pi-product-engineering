@@ -2,7 +2,9 @@
 
 ## Open
 
-- [ ] Define product scope, tech stack, and repo layout; record them in `.ai/CONTEXT.md` and `.ai/conventions.md`.
+- [ ] APEL Round 3 runtime capability closure (#32/#33, 2026-12-13): capability matrix + WCB decision (ADR 0003) landed on branch `feat/apel-wcb-wave-a`; upstream tickets darkrei08/pi-extensible-workflows#21 (generic capability registry) and darkrei08/pi-data-search#38 (stable dataSearch surface). Wave A adapter TESTED (zero-model probe + preflight doctor, `scripts/apel/preflight.mjs`); live Discover on current HEAD BLOCKED fail-closed on the exa discovery credential in the headless harness (child agent never ran). Verify/Launch/Learn capabilities (`verifyOwnerDecision`, `verifyLocalCheck`, `verifyGga`, `verifyRelease`, `executeRelease`, scoped production tests) remain MISSING. #41 unchanged: first VCEL slice still gated on operator-approved surface.
+
+- [x] Product scope, tech stack, and repo layout defined and recorded in `.ai/CONTEXT.md` (Purpose, Architecture & structure, Tech stack) and `.ai/conventions.md` - done; update those sections as they change.
 - [x] APEL Phase 0 upstream evaluation and synthesis - done 2026-12-11 (`.ai/decisions/0002-apel-phase0-upstream-adoption.md`, Engram #3606; 4 Herdr sessions in workspace `w1AH` completed and closed).
 - [x] APEL implementation batch (implement-spec): capture sampler (#9), lifecycle router workflow (#10), grader runner (#15), verdict-loop skill (#12), pm-skills linking (#11 cross-repo in pi-dotenv PR #20) - implemented on integration branch `feat/apel-implementation` via per-ticket worktrees, two-axis code-review + fix pass (38 tests green), merged to `dev` via PR #14. Duplicate verdict ticket #13 closed as duplicate of #12; grader canonical ticket is #15 (#12 was misnumbered during creation).
 - [x] APEL grader geometry checks (#17): `within_bounds`, `min_size` and `no_overlap` measured against artifact rects in the Primitive 2 grader - done via PR #21 (implementation on `feat/apel-followups`).
