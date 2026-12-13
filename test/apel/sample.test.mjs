@@ -177,9 +177,16 @@ describe("apel/sample", () => {
     const px = makePixels();
     const ppm = run(writePpm(px), "capture.ppm");
     // filterTypes cycle includes 1,2,3,4 (Paeth) and 0 across rows.
-    const png = run(writePng(rgbaRows(px, 90), 4, { colorType: 6, filterTypes: [1, 2, 3, 4, 0] }), "capture.png");
+    const png = run(writePng(rgbaRows(px, 255), 4, { colorType: 6, filterTypes: [1, 2, 3, 4, 0] }), "capture.png");
     assert.equal(png.status, 0, png.stderr);
     assert.equal(JSON.stringify(png.json.controls), JSON.stringify(ppm.json.controls));
+  });
+
+  test("PNG RGBA with transparent pixels is rejected, not measured", () => {
+    const px = makePixels();
+    const png = run(writePng(rgbaRows(px, 90), 4, { colorType: 6, filterTypes: [0] }), "capture.png");
+    assert.notEqual(png.status, 0, png.stderr);
+    assert.match(png.stderr, /transparent/);
   });
 
   test("PNG palette (color type 3) yields byte-identical token output", () => {
@@ -339,8 +346,8 @@ describe("apel/sample", () => {
     assert.equal(bad.human_hex, "#000000");
   });
 
-  test("verify unverified: null and unparseable human_hex counted unverified, exit 1", () => {
-    const annotated = fill(capture5(), [null, "blue", "#111827", "#2563EB", "#FFFFFF"]);
+  test("verify unverified: null human_hex counted unverified, exit 1", () => {
+    const annotated = fill(capture5(), [null, null, "#111827", "#2563EB", "#FFFFFF"]);
     const r = runVerify(annotated);
     assert.equal(r.status, 1, r.stderr);
     assert.equal(r.json.verdict, "fail");
@@ -349,6 +356,13 @@ describe("apel/sample", () => {
       assert.equal(res.human_hex, null);
       assert.equal(res.pass, false);
     }
+  });
+
+  test("verify malformed: unparseable human_hex is malformed input, exit 2", () => {
+    const annotated = fill(capture5(), ["#GGGGGG", null, "#111827", "#2563EB", "#FFFFFF"]);
+    const r = runVerify(annotated);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /human_hex/);
   });
 
   test("verify incomplete: 3-entry manifest all correct still fails, exit 1", () => {

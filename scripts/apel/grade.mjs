@@ -19,10 +19,12 @@
 // Check kinds (each {id, kind, ...}):
 //   contrast      {fg|fg_ref, bg|bg_ref, min}  WCAG ratio, measured 2dp;
 //                 literal "#hex" or artifact path ref per side (one each).
-//   token_equals  {ref, equals}  dot path over the artifact JSON; a numeric
-//                 segment indexes an array, a non-numeric segment on an
-//                 array selects the element whose id matches (so
-//                 "controls.button.hex" reads the sampler output directly).
+//   token_equals  {ref, equals}  dot path over the artifact JSON; a segment
+//                 on an array selects the element whose id matches first
+//                 (numeric ids included: "controls.0.hex" reads the control
+//                 with id "0" wherever it sits); only when no element carries
+//                 that id does a numeric segment fall back to positional
+//                 indexing (so "controls.button.hex" reads sampler output).
 //   present       {pattern, in}  regex must match a text file; `in` is
 //                 resolved relative to the spec file's directory.
 //   absent        {pattern, in}  regex must not match that file.
@@ -42,6 +44,7 @@
 //                 failure (measured null, pass false, exit 1), not a
 //                 SpecError. For present/absent, measured is the match
 //                 count and threshold is 1/0.
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -192,11 +195,14 @@ function lookupPath(root, ref) {
   for (const seg of ref.split(".")) {
     if (cur === null || cur === undefined) return undefined;
     if (Array.isArray(cur)) {
-      if (/^\d+$/.test(seg)) {
-        cur = Number(seg) < cur.length ? cur[Number(seg)] : undefined;
-      } else {
-        cur = cur.find((el) => el && typeof el === "object" && el.id === seg);
-      }
+      // Resolve by element id first, even for numeric segments: a
+      // control with id "0" must mean that control wherever it sits
+      // in the array, never positional index 0 (verdict-check
+      // additionally refuses digit ids in credited refs).
+      const byId = cur.find((el) => el && typeof el === "object" && el.id === seg);
+      if (byId !== undefined) cur = byId;
+      else if (/^\d+$/.test(seg)) cur = Number(seg) < cur.length ? cur[Number(seg)] : undefined;
+      else cur = undefined;
     } else if (typeof cur === "object") {
       cur = Object.hasOwn(cur, seg) ? cur[seg] : undefined;
     } else {
@@ -231,7 +237,7 @@ function rectOf(artifact, ref) {
   const v = lookupPath(artifact, ref);
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const { x, y, w, h } = v;
-  if (![x, y, w, h].every(Number.isInteger) || w <= 0 || h <= 0) return null;
+  if (![x, y, w, h].every(Number.isSafeInteger) || w <= 0 || h <= 0) return null;
   return { x, y, w, h };
 }
 
@@ -240,7 +246,7 @@ function canvasOf(artifact, ref) {
   const v = lookupPath(artifact, ref);
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const { width, height } = v;
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) return null;
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return null;
   return { width, height };
 }
 
@@ -263,21 +269,34 @@ function gradeCheck(check, artifact, specDir) {
     if (!fg || !bg) return { ...base, measured: null, threshold: check.min, pass: false };
     const ratio = contrastRatio(fg, bg);
     const measured = Math.round(ratio * 100) / 100;
+    // Verdict is judged on the unrounded ratio (WCAG); the reported
+    // measured value is the ratio rounded to 2dp for display, so a
+    // passing report may show measured marginally below threshold
+    // when min carries more precision than 2dp.
     return { ...base, measured, threshold: check.min, pass: ratio >= check.min };
   }
   if (check.kind === "token_equals") {
     const actual = lookupPath(artifact, check.ref);
+    // Report contract is scalar measured values (verdict-check
+    // enforces the same): an object/array actuality is an
+    // unverifiable token, reported null/fail, never embedded.
+    const scalar = actual === null || ["string", "number", "boolean"].includes(typeof actual);
     return {
       ...base,
-      measured: actual === undefined ? null : actual,
+      measured: scalar ? actual : null,
       threshold: check.equals,
-      pass: actual === check.equals,
+      pass: scalar && actual === check.equals,
     };
   }
   if (check.kind === "within_bounds") {
     const rect = rectOf(artifact, check.rect_ref);
     const canvas = canvasOf(artifact, check.canvas_ref);
     if (!rect || !canvas) return { ...base, measured: null, threshold: 0, pass: false };
+    // Sums of safe integers can still overflow safe range (x + w at
+    // 2**53 rounds), letting an out-of-bounds rect slip through.
+    if (!Number.isSafeInteger(rect.x + rect.w) || !Number.isSafeInteger(rect.y + rect.h)) {
+      return { ...base, measured: null, threshold: 0, pass: false };
+    }
     const measured =
       Math.max(0, -rect.x) +
       Math.max(0, -rect.y) +
@@ -321,18 +340,29 @@ function main() {
     const specPath = resolve(opts.spec);
     const spec = validateSpec(readJsonFile(specPath, "spec", "SpecError"));
     let artifact = null;
+    let artifactSha256 = null;
     if (opts.artifact !== undefined || needsArtifact(spec.checks)) {
       if (opts.artifact === undefined) {
         fail("SpecError", "spec checks reference the artifact but --artifact was not given");
       }
-      artifact = readJsonFile(resolve(opts.artifact), "artifact", "ArtifactError");
+      const artifactPath = resolve(opts.artifact);
+      // Provenance binding: read the artifact bytes once and use that
+      // single read for both the digest and the parse, so the report
+      // can never name different bytes than the ones graded.
+      const artifactBytes = readFileSync(artifactPath);
+      artifactSha256 = "sha256:" + createHash("sha256").update(artifactBytes).digest("hex");
+      try {
+        artifact = JSON.parse(artifactBytes.toString("utf8"));
+      } catch (err) {
+        fail("ArtifactError", `artifact file "${artifactPath}" is not valid JSON: ${err.message}`);
+      }
     }
     const specDir = dirname(specPath);
     const checks = spec.checks
       .map((c) => gradeCheck(c, artifact, specDir))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const verdict = checks.every((c) => c.pass) ? "pass" : "fail";
-    const text = JSON.stringify({ task_id: spec.task_id, verdict, checks }, null, 2) + "\n";
+    const text = JSON.stringify({ task_id: spec.task_id, verdict, artifact_sha256: artifactSha256, checks }, null, 2) + "\n";
     if (opts.out !== undefined) {
       try {
         writeFileSync(resolve(opts.out), text);

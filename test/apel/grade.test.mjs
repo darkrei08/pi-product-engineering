@@ -69,7 +69,7 @@ describe("apel/grade", () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.report.task_id, "apel/button-fixture");
     assert.equal(r.report.verdict, "pass");
-    assert.deepEqual(Object.keys(r.report), ["task_id", "verdict", "checks"]);
+    assert.deepEqual(Object.keys(r.report), ["task_id", "verdict", "artifact_sha256", "checks"]);
     assert.deepEqual(
       r.report.checks.map((c) => c.id),
       ["absent/no-scale-zero", "contrast/button", "present/oklch", "token/input-hex"],
@@ -106,7 +106,7 @@ describe("apel/grade", () => {
     assert.equal(a.status, 0, a.stderr);
     assert.equal(b.status, 0, b.stderr);
     assert.ok(a.reportBytes.equals(b.reportBytes));
-    assert.deepEqual(Object.keys(a.report), ["task_id", "verdict", "checks"]);
+    assert.deepEqual(Object.keys(a.report), ["task_id", "verdict", "artifact_sha256", "checks"]);
   });
 
   test("spec with 13 checks exceeds the cap of 12: exit 2 with a named error, no report", () => {
@@ -200,7 +200,7 @@ describe("apel/grade", () => {
     assert.equal(byId(r.report, "contrast/literal").pass, true);
   });
 
-  test("contrast compares the unrounded ratio, reports rounded: #767676 on #FFFFFF ratio 4.5422 rounds 4.54 but passes min 4.541", () => {
+  test("contrast verdict uses the unrounded ratio, reports rounded: #767676 on #FFFFFF ratio 4.5422 rounds 4.54 and passes min 4.541", () => {
     const r = runTempSpec(JSON.stringify({
       task_id: "apel/contrast-boundary",
       checks: [{ id: "contrast/boundary", kind: "contrast", fg: "#767676", bg: "#FFFFFF", min: 4.541 }],
@@ -208,6 +208,7 @@ describe("apel/grade", () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(byId(r.report, "contrast/boundary").measured, 4.54);
     assert.equal(byId(r.report, "contrast/boundary").pass, true);
+    assert.equal(r.report.verdict, "pass");
   });
 
   test("geometry pass fixture: exit 0, bounds 0, slack 4/4, overlap 0", () => {
@@ -215,7 +216,7 @@ describe("apel/grade", () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.report.task_id, "apel/geometry-fixture");
     assert.equal(r.report.verdict, "pass");
-    assert.deepEqual(Object.keys(r.report), ["task_id", "verdict", "checks"]);
+    assert.deepEqual(Object.keys(r.report), ["task_id", "verdict", "artifact_sha256", "checks"]);
     assert.deepEqual(
       r.report.checks.map((c) => c.id),
       ["geometry/button-bounds", "geometry/button-input-overlap", "geometry/button-min", "geometry/card-bounds", "geometry/input-min"],
