@@ -815,6 +815,10 @@ function stageFieldsOk(r, kind, trustedScripts = null) {
       // decision+by+date, inference reasoning, unsupported label.
       && typeof c.claim === "string" && c.claim.trim() !== "" && !isPlaceholder(c.claim) && (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) || typeof c.provenance === "string" && c.provenance.trim() !== "" && !isPlaceholder(c.provenance))
       && (c.claimKind !== "observed_fact" || (typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source) && isIsoDate(c.date)))
+      // Inferences must be grounded: a retrieved-evidence source or
+      // an explicit basedOn list of claim/evidence references.
+      // Provenance alone (model memory) never grounds an inference.
+      && (c.claimKind !== "agent_inference" || ((typeof c.source === "string" && c.source.trim() !== "" && !isPlaceholder(c.source)) || (Array.isArray(c.basedOn) && c.basedOn.length > 0 && c.basedOn.every((b) => typeof b === "string" && b.trim() !== "" && !isPlaceholder(b)))))
       && (c.claimKind !== "owner_constraint" || (typeof c.decision === "string" && c.decision.trim() !== "" && !isPlaceholder(c.decision) && typeof c.decisionBy === "string" && c.decisionBy.trim() !== "" && !isPlaceholder(c.decisionBy) && isIsoDate(c.decisionDate)))
       && (c.claimKind !== "agent_inference" || (typeof c.reasoning === "string" && c.reasoning.trim() !== "" && !isPlaceholder(c.reasoning)))
       && (c.claimKind !== "unsupported_assumption" || c.labeledUnsupported === true || /unsupported|assumption/i.test(String(c.label ?? ""))));
@@ -1333,6 +1337,20 @@ export function composeCapabilities(ctx, stepRef) {
       const DISCOVER_EXCLUDE = ["bash", "write", "edit"];
       const narrowOpts = (opts) => {
         const base = opts && typeof opts === "object" ? opts : {};
+        // Malformed ceilings fail closed: silently defaulting a
+        // non-array tools/excludeTools would hide caller errors.
+        // Undefined means "no caller ceiling" (Discover default);
+        // an explicit empty array stays empty.
+        if (base.tools !== undefined && !Array.isArray(base.tools)) {
+          const err = new Error("APEL agent options invalid: tools must be an array when provided");
+          err.code = "APEL_INVALID_OPTIONS";
+          throw err;
+        }
+        if (base.excludeTools !== undefined && !Array.isArray(base.excludeTools)) {
+          const err = new Error("APEL agent options invalid: excludeTools must be an array when provided");
+          err.code = "APEL_INVALID_OPTIONS";
+          throw err;
+        }
         const callerTools = Array.isArray(base.tools) ? base.tools.filter((t) => DISCOVER_TOOLS.includes(t)) : DISCOVER_TOOLS;
         const callerExclude = Array.isArray(base.excludeTools) ? base.excludeTools.filter((t) => typeof t === "string") : [];
         return { ...base, tools: callerTools, excludeTools: [...new Set([...callerExclude, ...DISCOVER_EXCLUDE])] };
@@ -1759,7 +1777,7 @@ export const apelLifecycle = {
       || producedSkipOk
       || (skipRef && hasSkipDecision(skipDecisions, skipped));
     const producedOk = structuralOk(result, producedKind)
-      && (step !== "Discover" || research === undefined || (Array.isArray(research.refs) && result.evidenceRefs.every((r) => research.refs.includes(r)) && result.claims.every((c) => !("source" in c) || research.refs.includes(c.source))))
+      && (step !== "Discover" || research === undefined || (Array.isArray(research.refs) && result.evidenceRefs.every((r) => research.refs.includes(r)) && result.claims.every((c) => !("source" in c) ? c.claimKind !== "observed_fact" && c.claimKind !== "agent_inference" : research.refs.includes(c.source)) && result.claims.some((c) => c.claimKind === "observed_fact")))
       && (nextStep === undefined ? validObservations(result, input?.artifact) : true)
       && (step !== "Verify" || canonicalRule(result?.stoppingRule) === declaredRule)
       && (producedKind !== "release_record" || !input?.artifact?.gga?.commit || result.reviewedCommit === input.artifact.gga.commit)

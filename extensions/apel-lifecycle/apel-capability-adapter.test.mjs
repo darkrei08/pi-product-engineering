@@ -222,6 +222,52 @@ test("research_note negatives: invalid claims and foreign evidence refs denied",
   );
 });
 
+test("malformed agent options fail closed instead of silently defaulting", async () => {
+  const ctx = { agent: Object.assign(async () => null, { create: () => ({}) }) };
+  const composed = composeCapabilities(ctx, { step: "Discover" });
+  await assert.rejects(composed.agent("p", { tools: "bash" }), (e) => e.code === "APEL_INVALID_OPTIONS");
+  await assert.rejects(composed.agent("p", { tools: null }), (e) => e.code === "APEL_INVALID_OPTIONS");
+  await assert.rejects(composed.agent("p", { excludeTools: "write" }), (e) => e.code === "APEL_INVALID_OPTIONS");
+  assert.throws(() => composed.agent.create({ tools: 42 }), (e) => e.code === "APEL_INVALID_OPTIONS");
+  // Undefined stays the documented default; empty stays empty.
+  const seen = [];
+  const ctx2 = { agent: Object.assign(async (t, o) => { seen.push(o); return null; }, { create: (o) => { seen.push(o); return {}; } }) };
+  const c2 = composeCapabilities(ctx2, { step: "Discover" });
+  await c2.agent("p", {});
+  assert.deepEqual(seen[0].tools, ["read", "grep", "find", "ls"]);
+  await c2.agent("p", { tools: [] });
+  assert.deepEqual(seen[1].tools, []);
+});
+
+test("research_note semantics: inference must cite evidence or claims; assumption-only note is not evidence-backed", async () => {
+  const base = researchNote();
+  const rejects = [
+    // inference without any evidence reference
+    { ...base, claims: [{ claimKind: "agent_inference", claim: "users likely churn", reasoning: "pattern observed", source: "https://example.com/a" }] },
+    // inference citing a claim source that is not a retrieved ref
+    { ...base, claims: [{ claimKind: "agent_inference", claim: "users likely churn", reasoning: "pattern", source: "https://foreign.example/b" }] },
+    // provenance-only claim escaping ref matching
+    { ...base, claims: [{ claimKind: "agent_inference", claim: "x", reasoning: "r", provenance: "model memory" }] },
+    // assumption-only note (no observed facts) must not pass as verified research
+    { ...base, claims: [{ claimKind: "unsupported_assumption", claim: "maybe users exist", label: "unsupported assumption", source: "https://example.com/a" }] },
+  ];
+  for (const note of rejects) {
+    const { ctx } = canonicalCtx(note);
+    await assert.rejects(
+      apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx),
+      (err) => err.code === "APEL_INVALID_ARTIFACT",
+    );
+  }
+  // Inference grounded in a retrieved ref passes alongside an observed fact.
+  const ok = { ...base, claims: [
+    { claimKind: "observed_fact", claim: "fixture users exist", source: "https://example.com/a", date: "2026-12-13" },
+    { claimKind: "agent_inference", claim: "users likely return", reasoning: "repeat visits in evidence", source: "https://example.com/a" },
+  ] };
+  const { ctx } = canonicalCtx(ok);
+  const out = await apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx);
+  assert.equal(out.step, "Discover");
+});
+
 test("resolvePackageScripts derivation reads on-disk package.json only", () => {
   const dir = mkdtempSync(join(tmpdir(), "apel-pkg-"));
   try {
