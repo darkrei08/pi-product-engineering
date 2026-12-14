@@ -1325,18 +1325,25 @@ export function composeCapabilities(ctx, stepRef) {
     }
     const origAgent = ctx.agent;
     if (typeof origAgent === "function") {
-      const wrapped = async (promptText, options) => {
-        const narrow = stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
-        return origAgent(promptText, narrow ? { ...(options ?? {}), tools: ["read", "grep", "find", "ls"], excludeTools: ["bash", "write", "edit"] } : options);
+      // Intersect, never replace: the Discover ceiling can only
+      // narrow a caller ceiling, never widen it. Caller tools are
+      // filtered to the read-only allowlist; caller exclusions are
+      // unioned with the write-capable tools.
+      const DISCOVER_TOOLS = ["read", "grep", "find", "ls"];
+      const DISCOVER_EXCLUDE = ["bash", "write", "edit"];
+      const narrowOpts = (opts) => {
+        const base = opts && typeof opts === "object" ? opts : {};
+        const callerTools = Array.isArray(base.tools) ? base.tools.filter((t) => DISCOVER_TOOLS.includes(t)) : DISCOVER_TOOLS;
+        const callerExclude = Array.isArray(base.excludeTools) ? base.excludeTools.filter((t) => typeof t === "string") : [];
+        return { ...base, tools: callerTools, excludeTools: [...new Set([...callerExclude, ...DISCOVER_EXCLUDE])] };
       };
+      const narrow = () => stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
+      const wrapped = async (promptText, options) => origAgent(promptText, narrow() ? narrowOpts(options) : options);
       if (typeof origAgent.create === "function") {
         // agent.create must not become a narrowing bypass: created
         // handles lock their tool ceiling at create time (send-only
         // options afterwards), so apply the same narrowing here.
-        wrapped.create = (createOpts) => {
-          const narrow = stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
-          return origAgent.create(narrow ? { ...(createOpts ?? {}), tools: ["read", "grep", "find", "ls"], excludeTools: ["bash", "write", "edit"] } : createOpts);
-        };
+        wrapped.create = (createOpts) => origAgent.create(narrow() ? narrowOpts(createOpts) : createOpts);
       }
       out.agent = wrapped;
     }
@@ -1752,6 +1759,7 @@ export const apelLifecycle = {
       || producedSkipOk
       || (skipRef && hasSkipDecision(skipDecisions, skipped));
     const producedOk = structuralOk(result, producedKind)
+      && (step !== "Discover" || research === undefined || (Array.isArray(research.refs) && result.evidenceRefs.every((r) => research.refs.includes(r)) && result.claims.every((c) => !("source" in c) || research.refs.includes(c.source))))
       && (nextStep === undefined ? validObservations(result, input?.artifact) : true)
       && (step !== "Verify" || canonicalRule(result?.stoppingRule) === declaredRule)
       && (producedKind !== "release_record" || !input?.artifact?.gga?.commit || result.reviewedCommit === input.artifact.gga.commit)
