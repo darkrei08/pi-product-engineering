@@ -110,10 +110,21 @@ at its execution boundary (option C upstream ticket darkrei08/pi-extensible-work
 - APEL: product lifecycle contracts and when capabilities are
   required. The gate logic itself is unchanged by the adapter.
 
+## Update 2026-12-13 (Wave A recovery)
+
+Option D shipped with the canonical interface (approach A from the
+pi-data-search#38 reassessment): APEL calls the native
+`research_search` tool through PEW `ctx.tools`; pi-data-search owns
+discovery, routing, budgets, and evidence. The EXA-to-CLI path is
+fallback-only (transitional). Live Discover PASS on current HEAD
+(evidence in `docs/apel/capability-matrix.md`); this verifies
+Discover scope only. Wave B/C/D capabilities remain MISSING/BLOCKED
+with the owners above; PEW#21 remains the generic-registry frontier.
+
 ## Consequences
 
 Discover becomes runtime-reachable on current HEAD once a live run
-proves the composed path (pending; deterministic tests are TESTED,
-not RUNTIME VERIFIED). Verify/Launch/Learn stay blocked for honest
+proves the composed path (PASSED 2026-12-13; deterministic tests are TESTED).
+Verify/Launch/Learn stay blocked for honest
 reasons with named owners. No PEW fork, no new service, no new
 repository, no duplicate selector or browser runtime.

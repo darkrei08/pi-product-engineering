@@ -4,9 +4,10 @@
 // (`--print --mode json`, never bare `-p`), loads pi-extensible-workflows
 // plus this repo's apel extension, and proves the registered
 // `apelLifecycle` function actually executes: catalog call, workflow script
-// invocation, terminal result {step, artifact, skipped, result}, and a
-// completed `apel-Discover` child assistant turn correlated to the
-// workflow start/end window. Minimum 2 model calls (root + 1 child).
+// invocation, terminal result {step, artifact, skipped, result}, a
+// completed `apel-Discover` child entry in the workflow host result
+// correlated by toolCallId, and a completed research_search call.
+// Minimum 2 model calls (root + 1 child).
 //
 // Bare-import gotcha: extensions/apel-lifecycle/index.js imports bare
 // `pi-extensible-workflows`, which is not in this repo's node_modules. The
@@ -41,7 +42,11 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const enabled = process.env.APEL_LIVE_E2E === "1";
-const TIMEOUT_MS = 180_000;
+// 600s: root model turns + canonical research_search (operator
+// deadline ceiling up to 120s) + one child turn. A 300s run on
+// 2026-12-13 retrieved real records and launched Discover, then
+// hung in child transport with no child usage events.
+const TIMEOUT_MS = 600_000;
 
 function terminate(child, signal = "SIGTERM") {
   try {
@@ -180,6 +185,20 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     // "tools.exa is not a tool this session can call".
     const exaExt = join(process.env.HOME ?? tmpdir(), ".pi", "agent", "git", "github.com", "gwelinder", "pi-extension-pack", "extensions", "exa", "index.ts");
     if (existsSync(exaExt)) extraExtensions.push("--extension", exaExt);
+    // Canonical pi-data-search native extension (remote dev:
+    // extensions/research.ts registers research_search/read/status
+    // exactly once via its duplicate-load guard). APEL's composed
+    // ctx.dataSearch prefers tools.research_search; the exa
+    // extension above is only the transitional fallback. Point
+    // APEL_LIVE_E2E_PI_DATA_SEARCH_DIR at a pi-data-search dev
+    // checkout/worktree; module resolution for its bare imports
+    // (typebox) walks up from that directory.
+    const pdsDir = process.env.APEL_LIVE_E2E_PI_DATA_SEARCH_DIR;
+    if (pdsDir) {
+      const researchExt = join(resolve(pdsDir), "extensions", "research.ts");
+      assert.ok(existsSync(researchExt), `pi-data-search extension not found at ${researchExt} (APEL_LIVE_E2E_PI_DATA_SEARCH_DIR)`);
+      extraExtensions.push("--extension", researchExt);
+    }
 
     const script = 'return await apelLifecycle({inputKind:"idea_no_evidence", task:"Write a research note outline for a fixture idea."})';
     const prompt = [
@@ -196,7 +215,7 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
       ...extraExtensions,
       "--no-skills", "--skill", workflowSkill,
       "--no-context-files", "--no-prompt-templates", "--no-themes", "--no-approve",
-      "--tools", "read,grep,find,ls,workflow,workflow_catalog,exa,web_search",
+      "--tools", "read,grep,find,ls,workflow,workflow_catalog,exa,web_search,research_search,research_read,research_status",
       "--provider", provider, "--model", model, "--thinking", "low",
       "--mode", "json", "--session-dir", sessionDir, "--session-id", randomUUID(),
       "--print", prompt,
@@ -246,11 +265,13 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     if (buffer) lines.push(buffer);
     // Redact before writing: a credential-bearing trace must never
     // reach disk, even when the test then fails.
-    const credentialPattern = /sk-[A-Za-z0-9]|Bearer\s+[A-Za-z0-9._-]{12,}|"apiKey"\s*:\s*"[^"]+"/;
-    const joinedTrace = `${lines.join("\n")}\n`;
+    const credentialPattern = /sk-[A-Za-z0-9]|Bearer\s+[A-Za-z0-9._-]{8,}|("|')(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|cookie)("|')\s*:\s*("|')[^"']+("|')|ghp_[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{12,}/i;
+    const sanitize = (text) => text.replace(new RegExp(credentialPattern.source, "gi"), "[redacted]").replace(/[A-Za-z0-9._\-+/=]{40,}/g, (m) => (/sk-|ghp_|AKIA|Bearer/i.test(m) ? "[redacted]" : m));
+    const joinedTrace = sanitize(`${lines.join("\n")}\n`);
     const traceRedacted = credentialPattern.test(joinedTrace);
     writeFileSync(tracePath, traceRedacted ? "[trace redacted: credential pattern detected before write]\n" : joinedTrace, { mode: 0o600 });
     process.stdout.write(`APEL live e2e trace: ${tracePath}\n`);
+    stderr = sanitize(stderr);
 
     const fail = (message) => assert.fail(`${message}\nTrace: ${tracePath}\nstderr: ${stderr.slice(0, 2000)}`);
     if (timedOut) fail(`pi did not finish within ${TIMEOUT_MS}ms (killed process group on timeout)`);
@@ -290,13 +311,15 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     assert.doesNotMatch(resultText, /"(error|isError)"\s*:\s*(true|"[^"]+"|\{)/, `apelLifecycle result is an error payload. Trace: ${tracePath}`);
     assert.doesNotMatch(resultText.trim(), /^(error|failed|UNKNOWN_MODEL|quota|usage limit)/i, `apelLifecycle result looks like a provider error. Trace: ${tracePath}`);
 
-    // Child execution proof, correlated to this workflow call: within
-    // the event window between workflow toolExecutionStart and its
-    // matching toolExecutionEnd (same toolCallId), require (a) an event
-    // carrying the apel-Discover child label, (b) a completed assistant
-    // message_end turn, and (c) model/provider evidence. A label string
-    // elsewhere in the trace (for example echoed in the root prompt or
-    // the workflow script) does not satisfy this.
+    // Child execution proof, correlated to this workflow call: child
+    // turns run in a separate session and do not appear as root-trace
+    // message events, so correlate via the workflow host result
+    // itself: (a) an agents entry labelled apel-Discover with state
+    // completed inside this toolCallId's tool_execution_end, (b) model/
+    // provider evidence on that entry, and (c) a completed
+    // research_search tool call in the start/end window (the trusted
+    // capability invocation). Label strings elsewhere in the trace
+    // (root prompt echo, workflow script) do not satisfy this.
     const rawTrace = readFileSync(tracePath, "utf8");
     assert.ok(rawTrace.length < 2_000_000, `trace exceeds 2MB bound (${rawTrace.length} bytes)`);
     assert.equal(traceRedacted, false, `trace contained a credential pattern and was redacted before write. Trace: ${tracePath}`);
@@ -304,13 +327,14 @@ test("live pi session executes apelLifecycle and returns the Discover route", { 
     const endIndex = events.indexOf(workflowEnd);
     assert.ok(startIndex >= 0 && endIndex > startIndex, `workflow start/end events not ordered in trace. Trace: ${tracePath}`);
     const windowEvents = events.slice(startIndex + 1, endIndex);
-    const windowText = windowEvents.map((e) => JSON.stringify(e)).join("\n");
-    assert.ok(windowText.includes("apel-Discover"), `child agent label apel-Discover not found between workflow start/end. Trace: ${tracePath}`);
+    const workflowEndText = JSON.stringify(workflowEnd);
+    const childEntry = workflowEndText.match(/"label":\s*"apel-Discover"[^}]*"state":\s*"completed"|"state":\s*"completed"[^}]*"label":\s*"apel-Discover"/);
+    assert.ok(childEntry, `no completed apel-Discover agent entry correlated to this workflow call. Trace: ${tracePath}`);
+    assert.ok(workflowEndText.includes(model) || workflowEndText.includes(provider), `selected model/provider (${provider}/${model}) not evidenced on the completed child entry. Trace: ${tracePath}`);
     assert.ok(
-      windowEvents.some((e) => e.type === "message_end" && e.message?.role === "assistant"),
-      `no completed child assistant turn between workflow start/end. Trace: ${tracePath}`,
+      windowEvents.some((e) => e.type === "tool_execution_end" && e.toolName === "research_search"),
+      `no completed research_search capability call between workflow start/end. Trace: ${tracePath}`,
     );
-    assert.ok(windowText.includes(model) || windowText.includes(provider), `selected model/provider (${provider}/${model}) not evidenced between workflow start/end. Trace: ${tracePath}`);
   } finally {
     if (child) terminate(child);
     rmSync(root, { recursive: true, force: true });

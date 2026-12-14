@@ -1235,8 +1235,48 @@ function dataSearchDenied(message) {
   err.step = "Discover";
   return err;
 }
+function parseToolBundle(raw) {
+  // pi-data-search tools return {content:[{type:"text",text:JSON}],
+  // details}; the PEW tools bridge may pass that object through or
+  // unwrap it. Accept the documented shapes only.
+  if (typeof raw === "string") { try { return JSON.parse(raw); } catch { return null; } }
+  if (!raw || typeof raw !== "object") return null;
+  if (Array.isArray(raw.records)) return raw;
+  const text = raw.content?.[0]?.text;
+  if (typeof text === "string") { try { return JSON.parse(text); } catch { return null; } }
+  return null;
+}
+function validRecordUrls(records) {
+  const urls = [];
+  for (const r of records) {
+    const raw = r?.citation?.url ?? r?.url;
+    if (typeof raw !== "string") continue;
+    try {
+      const u = new URL(raw);
+      if ((u.protocol === "http:" || u.protocol === "https:") && u.username === "" && u.password === "" && !urls.includes(raw)) urls.push(raw);
+    } catch { /* skip invalid record */ }
+  }
+  return urls;
+}
 async function dataSearchFromTools(ctx, query) {
   if (typeof query !== "string" || query.trim() === "") throw dataSearchDenied("ctx.dataSearch (pi-data-search) is required for research execution");
+  // Canonical path (approach A, pi-data-search#38): the native
+  // research_search tool owns discovery, provider routing, budgets,
+  // and evidence handling. APEL consumes retrieved records only.
+  const researchTool = ctx?.tools?.research_search;
+  if (typeof researchTool === "function") {
+    let bundle = null;
+    try { bundle = parseToolBundle(await researchTool({ query, maxCandidates: 5 })); }
+    catch (e) { throw dataSearchDenied(`research_search failed: ${String(e?.message ?? e).slice(0, 200)}`); }
+    if (!bundle || !Array.isArray(bundle.records)) throw dataSearchDenied("research_search returned an invalid evidence payload");
+    const refs = validRecordUrls(bundle.records);
+    if (refs.length === 0) throw dataSearchDenied(`research_search returned no valid evidence records (status=${String(bundle.status ?? "unknown")}, code=${String(bundle.code ?? "none")})`);
+    const records = bundle.records.filter((r) => validRecordUrls([r]).length === 1);
+    return { refs, records, failures: Array.isArray(bundle.failures) ? bundle.failures : [], provider: typeof bundle.discovery?.provider === "string" ? bundle.discovery.provider : "pi-data-search", source: "pi-data-search:research_search" };
+  }
+  // Transitional fallback (approach E): discovery URLs from session
+  // tools, evidence shaping via the pi-data-search CLI. Used only
+  // when research_search is absent from the session.
   let urls = [];
   let provider;
   const toolFailures = [];
@@ -1260,7 +1300,10 @@ async function dataSearchFromTools(ctx, query) {
   let parsed;
   try { parsed = JSON.parse(out); } catch { throw dataSearchDenied("pi-data-search CLI output was not JSON evidence"); }
   if (!parsed || !Array.isArray(parsed.records) || parsed.records.length === 0) throw dataSearchDenied("pi-data-search returned no evidence records");
-  return { refs: urls, records: parsed.records, failures: Array.isArray(parsed.failures) ? parsed.failures : [], provider, source: "pi-data-search" };
+  const records = parsed.records.filter((r) => validRecordUrls([r]).length === 1);
+  const refs = validRecordUrls(records);
+  if (refs.length === 0) throw dataSearchDenied("pi-data-search returned no records with valid URLs");
+  return { refs, records, failures: Array.isArray(parsed.failures) ? parsed.failures : [], provider, source: "pi-data-search" };
 }
 export function composeCapabilities(ctx, stepRef) {
   if (!ctx || typeof ctx !== "object") return ctx;
@@ -1282,11 +1325,26 @@ export function composeCapabilities(ctx, stepRef) {
     }
     const origAgent = ctx.agent;
     if (typeof origAgent === "function") {
-      const wrapped = async (promptText, options) => {
-        const narrow = stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
-        return origAgent(promptText, narrow ? { ...(options ?? {}), tools: ["read", "grep", "find", "ls"], excludeTools: ["bash", "write", "edit"] } : options);
+      // Intersect, never replace: the Discover ceiling can only
+      // narrow a caller ceiling, never widen it. Caller tools are
+      // filtered to the read-only allowlist; caller exclusions are
+      // unioned with the write-capable tools.
+      const DISCOVER_TOOLS = ["read", "grep", "find", "ls"];
+      const DISCOVER_EXCLUDE = ["bash", "write", "edit"];
+      const narrowOpts = (opts) => {
+        const base = opts && typeof opts === "object" ? opts : {};
+        const callerTools = Array.isArray(base.tools) ? base.tools.filter((t) => DISCOVER_TOOLS.includes(t)) : DISCOVER_TOOLS;
+        const callerExclude = Array.isArray(base.excludeTools) ? base.excludeTools.filter((t) => typeof t === "string") : [];
+        return { ...base, tools: callerTools, excludeTools: [...new Set([...callerExclude, ...DISCOVER_EXCLUDE])] };
       };
-      if (typeof origAgent.create === "function") wrapped.create = origAgent.create;
+      const narrow = () => stepRef.step === "Discover" && (typeof ctx.restrictPublishCapability !== "function" || typeof ctx.restrictTestCapability !== "function");
+      const wrapped = async (promptText, options) => origAgent(promptText, narrow() ? narrowOpts(options) : options);
+      if (typeof origAgent.create === "function") {
+        // agent.create must not become a narrowing bypass: created
+        // handles lock their tool ceiling at create time (send-only
+        // options afterwards), so apply the same narrowing here.
+        wrapped.create = (createOpts) => origAgent.create(narrow() ? narrowOpts(createOpts) : createOpts);
+      }
       out.agent = wrapped;
     }
   }
@@ -1594,6 +1652,22 @@ export const apelLifecycle = {
     // runs: finally revokes it to no-production-tests whether the
     // agent returns or throws, and revocation must be confirmed
     // before any produced artifact is accepted (Round 146).
+    const PRODUCED_KIND = { Discover: "research_note", Define: "proposal", Design: "jobs_map", Build: "plan", Verify: "review_record", Launch: "release_record", Learn: "observations" };
+    // Structured output guides the child to the typed artifact shape;
+    // the host structural gate below still validates every field, so
+    // a schema-conforming but semantically invalid artifact is denied.
+    const artifactOutputSchema = (s) => ({
+      type: "object",
+      properties: {
+        kind: { type: "string" }, schemaVersion: { type: "integer" }, id: { type: "string" },
+        provenance: { type: "object" }, evidenceRefs: { type: "array", items: { type: "string" } },
+        verification: { type: "object" }, ownerDecisions: { type: "array" },
+        acceptanceCriteria: { type: "array", items: { type: "string" } },
+        validationResults: { type: "array" }, claims: { type: "array" },
+      },
+      required: ["kind", "schemaVersion", "id", "provenance", "evidenceRefs", "verification", "ownerDecisions", "acceptanceCriteria", "validationResults", ...((s === "Discover" || s === "Define") ? ["claims"] : [])],
+      additionalProperties: true,
+    });
     let result;
     let agentFailure = null;
     let testRevoked = !prodApproved;
@@ -1604,10 +1678,11 @@ export const apelLifecycle = {
       ctx.phase?.(step);
       result = await ctx.agent(
         ctx.prompt(
-        "Run APEL {step}. Produce the {artifact} artifact for the task below. During Launch you produce the release_record only. Tagging and publishing are executed by the host via ctx.executeRelease after ctx.verifyRelease passes on your record; you have no publish capability in this step and must not attempt any. Launch succeeds only after the host executes the release.\n\nTask: {task}\nPrior artifact: {prior}\nTyped artifact ({typedArtifactState}): {typedArtifact}\nResearch (pi-data-search): {research}\nReview subject (Verify only): compute from git log, git diff, git status --porcelain -uall; never from the task summary. Record subject.untrackedFingerprint exactly as provided here: {untrackedFingerprint}. Record the 5-part brief (subject, claimed outcome, constraints, known risks, anti-steering), the stopping rule, Q0, findings classified INTRODUCED/PRE-EXISTING, and the round number in the review_record.\nStopping rule (declared before the review; record it verbatim): {stoppingRule}\nSkipped steps (record in produced artifact): {skipped}\nLocal check record: {localCheck}",
+        "Run APEL {step}. Produce the {artifact} artifact for the task below. Reply with ONLY one JSON object (no markdown fences, no prose before or after) with kind \"{artifactKind}\", schemaVersion 1, a non-empty id, provenance {source, producedAt as YYYY-MM-DD}, evidenceRefs listing the sources you used (for Discover: the research refs), verification {status: \"passed\", checks: [{check, result: \"pass\"}]}, ownerDecisions [], acceptanceCriteria [strings], and validationResults [{check: \"crit-1\", result: \"pass\"}] with one crit-N entry per acceptance criterion, in order. For research_note and proposal also include claims: [{claimKind: \"observed_fact\", claim, source: one of evidenceRefs, date: \"YYYY-MM-DD\"}]. The host gate validates these fields exactly; prose or markdown replies are denied.\n\nDuring Launch you produce the release_record only. Tagging and publishing are executed by the host via ctx.executeRelease after ctx.verifyRelease passes on your record; you have no publish capability in this step and must not attempt any. Launch succeeds only after the host executes the release.\n\nTask: {task}\nPrior artifact: {prior}\nTyped artifact ({typedArtifactState}): {typedArtifact}\nResearch (pi-data-search): {research}\nReview subject (Verify only): compute from git log, git diff, git status --porcelain -uall; never from the task summary. Record subject.untrackedFingerprint exactly as provided here: {untrackedFingerprint}. Record the 5-part brief (subject, claimed outcome, constraints, known risks, anti-steering), the stopping rule, Q0, findings classified INTRODUCED/PRE-EXISTING, and the round number in the review_record.\nStopping rule (declared before the review; record it verbatim): {stoppingRule}\nSkipped steps (record in produced artifact): {skipped}\nLocal check record: {localCheck}",
         {
           step,
           artifact: artifactName,
+          artifactKind: PRODUCED_KIND[step],
           task: typeof input?.task === "string" ? input.task : "",
           prior: typeof input?.priorArtifact === "string" ? input.priorArtifact : "none",
           typedArtifactState: artifactVerified ? "verified by authorizeApel" : "NOT verified (no validated typed prerequisite; do not trust as authorized)",
@@ -1619,7 +1694,7 @@ export const apelLifecycle = {
           stoppingRule: declaredRule || "none",
         },
       ),
-        { label: `apel-${step}`, publishCapability: "none", ...(prodApproved ? { testCapability: "scoped", testCommands: prodApprovedCommands } : { testCapability: "no-production-tests" }) },
+        { label: `apel-${step}`, publishCapability: "none", outputSchema: artifactOutputSchema(step), ...(prodApproved ? { testCapability: "scoped", testCommands: prodApprovedCommands } : { testCapability: "no-production-tests" }) },
       );
     } catch (e) { agentFailure = e; } finally {
       if (prodApproved) {
@@ -1639,7 +1714,6 @@ export const apelLifecycle = {
     // approval is required only at execution time (authorizeApel on the
     // input artifact), never as a precondition on production.
     // For Learn (terminal) the produced kind is "observations".
-    const PRODUCED_KIND = { Discover: "research_note", Define: "proposal", Design: "jobs_map", Build: "plan", Verify: "review_record", Launch: "release_record", Learn: "observations" };
     const producedKind = PRODUCED_KIND[step];
     const nextStep = STEP_ORDER[STEP_ORDER.indexOf(step) + 1];
     const structuralOk = (artifact, kind) => artifact && typeof artifact === "object" && !Array.isArray(artifact)
@@ -1685,6 +1759,7 @@ export const apelLifecycle = {
       || producedSkipOk
       || (skipRef && hasSkipDecision(skipDecisions, skipped));
     const producedOk = structuralOk(result, producedKind)
+      && (step !== "Discover" || research === undefined || (Array.isArray(research.refs) && result.evidenceRefs.every((r) => research.refs.includes(r)) && result.claims.every((c) => !("source" in c) || research.refs.includes(c.source))))
       && (nextStep === undefined ? validObservations(result, input?.artifact) : true)
       && (step !== "Verify" || canonicalRule(result?.stoppingRule) === declaredRule)
       && (producedKind !== "release_record" || !input?.artifact?.gga?.commit || result.reviewedCommit === input.artifact.gga.commit)

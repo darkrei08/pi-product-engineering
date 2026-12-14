@@ -7,12 +7,23 @@ latest 6.4.0). Source checkout `~/git/personale/pi.dev/pi-extensible-workflows`
 is workspace 6.3.0 and is NOT the installed runtime; remote `main`
 was not assumed equal to either.
 
+## Cross-platform verification (this change)
+
+| Host / image | Command | Exit | Proving output |
+| --- | --- | --- | --- |
+| Linux herdr 7.0.14-30-pve x86_64 (this machine, Node v22.23.4) | `pnpm install --frozen-lockfile --ignore-scripts && npm test` | 0 | 122 pass / 0 fail / 1 skipped (live) |
+| same | `node scripts/apel/preflight.mjs` | 1 (expected: dataSearch NOT VERIFIED zero-model) | basis names canonical `research_search` |
+| same | `APEL_LIVE_E2E=1 ... node --test test/apel/live-e2e.test.mjs` | 0 | Discover PASS, trace `/tmp/apel-live-wavee` |
+| Debian container `node:22-bookworm-slim` (`docker run --rm -v $PWD:/repo:ro -w /repo`) | `node scripts/apel/preflight.mjs` | 1 (expected NOT VERIFIED) | `dataSearch: NOT VERIFIED ... canonical research_search session path does not need it` |
+| Alpine container `node:22-alpine` (same mount form) | `node scripts/apel/preflight.mjs` | 1 (expected NOT VERIFIED) | same NOT VERIFIED line |
+| Windows (pwsh / Windows container) | not run | NOT RUN | No Windows host available. Risk: `preflight.mjs` PATH lookup uses `path.delimiter`, PATHEXT-unaware; inferred, not verified. A Windows row is required before claiming Windows support. |
+
 ## How this was verified (reproducible probes, zero-model)
 
 1. Historical scope: `git show ca9d408:extensions/apel-lifecycle/index.js`
    is 144 lines and uses only `ctx.phase`, `ctx.agent`, `ctx.prompt`.
    The typed authorization gate landed in `875a6c7` (#24) and grew the
-   file to 1,692 lines at `b95d314` (1,843 with the Wave A adapter).
+   file to 1,692 lines at `b95d314` (1,920 with the Wave A adapter).
 2. Installed PEW 6.4.0 source scan: none of `dataSearch`, `gitSubject`,
    `verifyOwnerDecision`, `verifyLocalCheck`, `verifyGga`,
    `verifyRelease`, `executeRelease`, `restrictPublishCapability`,
@@ -61,10 +72,10 @@ VERIFIED at ca9d408 scope only.
 
 | Capability | Gate call sites (current file) | Phases | Functional owner | Registration owner | Installed implementation | Version | Existing equivalent | Invocation contract | Auth | Receipt | Probe result | Class |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `dataSearch` | adapter + Discover gate + research call | Discover | pi-data-search | APEL adapter (this repo) via PEW `tools`/`shell` | discovery tool (`exa`, fallback `web_search`) via `ctx.tools`; evidence shaping via pi-data-search CLI `collect()` | pi-data-search repo 1.0.0 (skill, not on npm; CLI not on PATH by default) | pi-data-search skill CLI `--url ... --json` | `(query: string) -> {refs, records, failures, provider, source}`; host-side only, URLs validated http(s) before CLI | session tool bridge; CLI reads public URLs only | canonical records (deduped, bounded) from CLI JSON | unit: stub tools+shell PASS; live runs 091c2814/d9d0560e/9f4b4381 (2026-12-13, model `opencode-go/iceman-contributor-free`) fail closed before the child agent: first `tools.exa is not a tool this session can call` (harness `--no-extensions`), then after loading the exa extension explicitly `Missing EXA_API_KEY or exaApiKey in ~/.pi/web-search.json`. No key file exists on this host and `EXA_API_KEY` is unset for spawned sessions, so headless live Discover is BLOCKED on the discovery credential, not on APEL code. In an operator session with exa configured the same adapter path is expected to proceed; that remains NOT VERIFIED until a live PASS is recorded | ADAPTABLE (TESTED, live BLOCKED) |
+| `dataSearch` | adapter + Discover gate + research call | Discover | pi-data-search | APEL adapter (this repo) via PEW `tools` bridge; canonical engine in pi-data-search | PRIMARY: native `research_search` tool via `ctx.tools` (remote dev `20b42d2`, `extensions/research.ts`, provider `donsetch` local service). FALLBACK (transitional): `exa`/`web_search` URLs + pi-data-search CLI shaping via `ctx.shell` | pi-data-search dev 1.0.0 (`20b42d2`); installed skill copy is STALE (pre-extension) | same engine: `searchQuery`/`collect` in `skills/pi-data-search/bin/` | `(query) -> {refs, records, failures, provider, source}`; adapter validates record URLs (http/https, no credentials) defensively | operator policy in pi-data-search (env/settings file, never tool args); paid/hosted-keyless off unless operator allows (this host: allowHostedKeyless=true) | canonical records from research_search bundle | unit PASS (stubs incl. negatives); LIVE PASS 2026-12-13 on current HEAD (`feat/apel-wcb-wave-a-recovery` working tree on `3943787`): run trace `/tmp/apel-live-wavee`, 154s, root+child `opencode-go/iceman-contributor-free:low`, child `apel-Discover` completed (workflow host result, toolCallId-correlated), artifact `research-note-fixture-idea-001` with real retrieved evidenceRefs via donsetch. Scope: Discover only | ADAPTABLE + RUNTIME VERIFIED (Discover scope only) |
 | `gitSubject` | Launch subject match, Verify pre-agent, post-agent rechecks | Verify, Launch | host Git via APEL adapter | APEL adapter via PEW `shell` | fixed commands `git log -1 --format=%H %s`, `git diff`, `git diff --cached`, `git status --porcelain -uall`, `git ls-files --others -z` for untracked fingerprint | git (host) | none in PEW | `() -> {log, "diff --cached"...}` exactly the shape the gate compares | read-only git in run cwd | subject object compared byte-wise by gate | unit: stub shell; real-shell derivation NOT VERIFIED | ADAPTABLE (TESTED) |
 | `resolvePackageScripts` | routing + gate script resolution | all | APEL adapter | trusted extension code | `package.json` read synchronously from `ctx.run.cwd` | repo manifest | none in PEW | `() -> Record<string,string> | undefined`, sync (gate does not await) | trusted local file only; input artifact never consulted | scripts map used by router classification | unit: temp-dir package.json | ADAPTABLE (TESTED) |
-| `restrictPublishCapability` | pre-agent every step; Launch grant/revoke around `executeRelease` | all (gate), Launch (grant) | PEW (generic enforcement) | PEW core (darkrei08/pi-extensible-workflows#21) | APEL adapter: Discover-only, wrapped `ctx.agent` with `tools:["read","grep","find","ls"]`, `excludeTools:["bash","write","edit"]` | PEW 6.4.0 has the tool-ceiling mechanism, no capability registry | `AgentOptions.tools` / `excludeTools`, agent preparation hooks | `("none") -> boolean`; `("host")` never granted by adapter | host-side only; model cannot widen child tool ceiling in PEW | boolean confirmed before agent starts | unit: options asserted; bypass via nested workflow/child tools NOT VERIFIED | ADAPTABLE for Discover `none` only; otherwise MISSING/BLOCKED |
+| `restrictPublishCapability` | pre-agent every step; Launch grant/revoke around `executeRelease` | all (gate), Launch (grant) | PEW (generic enforcement) | PEW core (darkrei08/pi-extensible-workflows#21) | APEL adapter: Discover-only, wrapped `ctx.agent`/`agent.create` intersecting the caller ceiling with `tools:["read","grep","find","ls"]` and unioning `excludeTools` with `["bash","write","edit"]` (never widening a stricter caller ceiling) | PEW 6.4.0 has the tool-ceiling mechanism, no capability registry | `AgentOptions.tools` / `excludeTools`, agent preparation hooks | `("none") -> boolean`; `("host")` never granted by adapter | host-side only; model cannot widen child tool ceiling in PEW | boolean confirmed before agent starts | unit: options asserted; bypass via nested workflow/child tools NOT VERIFIED | ADAPTABLE for Discover `none` only; otherwise MISSING/BLOCKED |
 | `restrictTestCapability` | pre-agent every step; scoped grant at Verify; revoke in finally | all (gate), Verify (scoped) | PEW (generic enforcement) | PEW core (darkrei08/pi-extensible-workflows#21) | same Discover-only tool-ceiling narrowing | PEW 6.4.0 mechanism only | `tools`/`excludeTools` | `("no-production-tests") -> boolean`; `"scoped"` never granted by adapter | host-side only | boolean + revocation confirmation | unit: scoped mode returns false in adapter | ADAPTABLE for Discover only; scoped production tests BLOCKED |
 | `verifyOwnerDecision` | relied-upon decisions pre-agent | all steps with relied decisions | operator authorization store (none exists) | PEW generic capability or operator host tooling | none | n/a | none | `(decisions) -> boolean` must confirm against trusted source, never input JSON | must be host/operator authenticated | boolean | probe: absent in PEW 6.4.0 | MISSING |
 | `verifyLocalCheck` | Verify bypass pre-agent | Verify | host execution recorder | PEW generic capability | none; adapter must NOT shell-run input-declared commands (model-controlled shell) | n/a | none | `(localCheck) -> boolean` confirming a real executed check (result, evidenceRef, duration) | host recorder identity | boolean | probe: absent | MISSING |
@@ -137,9 +148,18 @@ validation, and produced-artifact rechecks. Findings, evidence only:
   never shapes. The Wave A adapter does not weaken this: composed
   capabilities are host-derived, and unprovable ones stay absent.
 
+## Maintainability audit update (Wave A recovery, 2026-12-13)
+
+Adapter grew by the canonical research path (~60 lines) plus a
+mandatory artifact output contract (prompt instruction +
+`outputSchema`); both are in the trusted-authorization/capability
+composition seam, not new frameworks. No further extraction was done
+concurrently with integration fixes. Remaining noted duplication
+(subject equality sites) unchanged.
+
 ## Waves
 
-- Wave A (Discover): adapter implemented + TESTED; live proof BLOCKED on exa discovery credential in the headless harness (see matrix row). Preflight therefore reports `dataSearch: NOT VERIFIED` and `firstExecutablePhase: null`; the doctor cannot probe session tools zero-model.
+- Wave A (Discover): canonical `research_search` path LIVE PASS 2026-12-13 on current HEAD (see matrix row). Earlier EXA-credential BLOCKED attempts (091c2814/d9d0560e/9f4b4381) are superseded for Discover scope. Preflight still reports `dataSearch: NOT VERIFIED` and `firstExecutablePhase: null` because the doctor cannot probe session tools zero-model; the live PASS is recorded here and in README, not derived by the doctor.
 - Wave B (Build/Verify): `gitSubject` derivation helps Verify/Launch
   subject binding, but `verifyLocalCheck`, scoped test capability,
   `verifyGga`, and `verifyOwnerDecision` remain MISSING.

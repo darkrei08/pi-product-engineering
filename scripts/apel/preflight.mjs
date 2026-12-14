@@ -11,7 +11,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CAPABILITIES = [
-  { name: "dataSearch", adapter: "tools.exa|web_search + pi-data-search CLI via shell" },
+  { name: "dataSearch", adapter: "tools.research_search (canonical); transitional fallback tools.exa|web_search + pi-data-search CLI via shell" },
   { name: "gitSubject", adapter: "fixed git commands via shell" },
   { name: "resolvePackageScripts", adapter: "on-disk package.json in trusted extension code" },
   { name: "restrictPublishCapability", adapter: "Discover-only tool-ceiling narrowing in wrapped agent" },
@@ -103,11 +103,11 @@ export function collectPreflight(repoRoot) {
     let status = "MISSING";
     let basis = "absent from installed pi-extensible-workflows runtime; no APEL-side composition";
     if (native) { status = "AVAILABLE"; basis = "key in the frozen workflow-function context whitelist of installed pi-extensible-workflows"; }
-    else if (adapter && name === "dataSearch" && bin) { status = "NOT VERIFIED"; basis = `adapter: ${adapter}; pi-data-search CLI at ${bin}; session discovery tool (exa/web_search) and its credential cannot be probed zero-model from outside a session`; }
+    else if (adapter && name === "dataSearch" && bin) { status = "NOT VERIFIED"; basis = `adapter: ${adapter}; pi-data-search CLI at ${bin}; session research tool (research_search preferred, exa/web_search transitional) and its provider/credential cannot be probed zero-model from outside a session`; }
     else if (adapter && name === "gitSubject" && git) { status = "AVAILABLE"; basis = `adapter: ${adapter}; git at ${git}`; }
     else if (adapter && name === "resolvePackageScripts") { status = "AVAILABLE"; basis = `adapter: ${adapter}`; }
     else if (adapter && (name === "restrictPublishCapability" || name === "restrictTestCapability")) { status = "AVAILABLE"; basis = `adapter: ${adapter} (Discover only; all other steps and publish grants stay fail-closed)`; }
-    else if (adapter && name === "dataSearch") { basis = `adapter requires pi-data-search CLI (APEL_PI_DATA_SEARCH_BIN, PATH, or ~/.agents/skills/pi-data-search/bin/search.mjs): ${adapter}`; }
+    else if (adapter && name === "dataSearch") { status = "NOT VERIFIED"; basis = `adapter: ${adapter}; pi-data-search CLI not located (APEL_PI_DATA_SEARCH_BIN, PATH, or ~/.agents/skills/pi-data-search/bin/search.mjs) but the canonical research_search session path does not need it; session tool/provider cannot be probed zero-model from outside a session`; }
     return { name, status, basis, ...(adapter ? { adapter } : {}) };
   });
   const byName = Object.fromEntries(capabilities.map((c) => [c.name, c.status]));

@@ -17,8 +17,8 @@ function researchNote() {
     schemaVersion: 1,
     id: "research_note-001",
     provenance: { source: "test-fixture", producedAt: "2026-12-13" },
-    evidenceRefs: ["ev-1"],
-    claims: [{ claimKind: "observed_fact", claim: "fixture users exist", source: "ev-1", date: "2026-12-13" }],
+    evidenceRefs: ["https://example.com/a"],
+    claims: [{ claimKind: "observed_fact", claim: "fixture users exist", source: "https://example.com/a", date: "2026-12-13" }],
     verification: { status: "passed", checks: [{ check: "crit-1", result: "pass" }] },
     ownerDecisions: [],
     acceptanceCriteria: ["note cites retrieved evidence"],
@@ -65,7 +65,7 @@ test("composed ctx: host discovery + pi-data-search CLI stub -> Discover runs re
   assert.equal(calls.agent.length, 1);
   assert.deepEqual(calls.agent[0].options.tools, ["read", "grep", "find", "ls"]);
   assert.ok(calls.agent[0].options.excludeTools.includes("bash"));
-  assert.deepEqual(out.research.refs, ["https://example.com/a", "https://example.com/b"]);
+  assert.deepEqual(out.research.refs, ["https://example.com/a"]);
   assert.equal(out.research.records.length, 1);
   assert.equal(out.research.source, "pi-data-search");
 });
@@ -126,6 +126,100 @@ test("gitSubject derivation reads fixed git commands via ctx.shell", async () =>
   assert.equal(subject["status --porcelain -uall"], " M file.txt");
   assert.equal(subject.untrackedFingerprint, undefined);
   assert.deepEqual(seen, ["git log -1 --format=%H %s", "git diff", "git diff --cached", "git status --porcelain -uall"]);
+});
+
+test("canonical research_search: records consumed directly, shell untouched", async () => {
+  const { ctx, calls } = nativeOnlyCtx(researchNote());
+  let shellCalls = 0;
+  ctx.shell = async () => { shellCalls++; return { exitCode: 1, stdout: "", stderr: "must not be used" }; };
+  ctx.tools = {
+    research_search: async (args) => {
+      assert.equal(args.query, "fixture idea");
+      assert.equal(args.maxCandidates, 5);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "https://example.com/a" }, text: "evidence" }, { citation: { url: "javascript:alert(1)" }, text: "bad" }], failures: [], discovery: { provider: "donsetch" } }) }], details: { records: 1 } };
+    },
+  };
+  const out = await apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx);
+  assert.equal(out.step, "Discover");
+  assert.equal(out.research.source, "pi-data-search:research_search");
+  assert.equal(out.research.provider, "donsetch");
+  assert.deepEqual(out.research.refs, ["https://example.com/a"]);
+  assert.equal(out.research.records.length, 1);
+  assert.equal(shellCalls, 0);
+  assert.equal(calls.agent.length, 1);
+  assert.deepEqual(calls.agent[0].options.tools, ["read", "grep", "find", "ls"]);
+});
+
+test("canonical research_search negatives: empty, invalid, credential-bearing records denied", async () => {
+  const cases = [
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "failed", code: "NO_SEARCH_PROVIDER", records: [], failures: [] }) }] }],
+    ["not json at all"],
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "https://user:pass@example.com/a" } }] }) }] }],
+    [{ content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "file:///etc/passwd" } }] }) }] }],
+  ];
+  for (const [raw] of cases) {
+    const { ctx, calls } = nativeOnlyCtx(researchNote());
+    ctx.tools = { research_search: async () => raw };
+    await assert.rejects(
+      apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx),
+      (err) => err.code === "APEL_NOT_AUTHORIZED" && /research_search/.test(err.message),
+    );
+    assert.equal(calls.agent.length, 0);
+  }
+});
+
+test("agent.create is narrowed like agent() on Discover (no create bypass)", async () => {
+  const created = [];
+  const ctx = {
+    agent: Object.assign(async () => null, { create: (opts) => { created.push(opts); return { name: opts.name }; } }),
+  };
+  const composed = composeCapabilities(ctx, { step: "Discover" });
+  // Intersection, not replacement: a caller ceiling of [bash, read]
+  // narrows to [read]; the fixed allowlist never widens it back.
+  composed.agent.create({ name: "apel-Discover", tools: ["bash", "read"] });
+  assert.deepEqual(created[0].tools, ["read"]);
+  assert.ok(created[0].excludeTools.includes("bash"));
+  // A stricter/empty caller ceiling stays empty; caller exclusions survive.
+  composed.agent.create({ name: "apel-Discover-2", tools: [], excludeTools: ["grep", "research_search"] });
+  assert.deepEqual(created[1].tools, []);
+  assert.ok(created[1].excludeTools.includes("grep"));
+  assert.ok(created[1].excludeTools.includes("research_search"));
+  assert.ok(created[1].excludeTools.includes("write"));
+  // No caller ceiling: the Discover allowlist applies in full.
+  composed.agent.create({ name: "apel-Discover-3" });
+  assert.deepEqual(created[2].tools, ["read", "grep", "find", "ls"]);
+});
+
+function canonicalCtx(agentResult) {
+  const { ctx, calls } = nativeOnlyCtx(agentResult);
+  ctx.tools = {
+    research_search: async () => ({ content: [{ type: "text", text: JSON.stringify({ status: "ok", records: [{ citation: { url: "https://example.com/a" }, text: "evidence" }], failures: [], discovery: { provider: "donsetch" } }) }], details: { records: 1 } }),
+  };
+  return { ctx, calls };
+}
+
+test("research_note negatives: invalid claims and foreign evidence refs denied", async () => {
+  const badNotes = [
+    { ...researchNote(), claims: [] },
+    { ...researchNote(), claims: [{ claimKind: "made_up_kind", claim: "x", source: "https://example.com/a", date: "2026-12-13" }] },
+    { ...researchNote(), claims: [{ claimKind: "observed_fact", claim: "x", source: "https://example.com/a" }] },
+    { ...researchNote(), claims: [{ claimKind: "observed_fact", claim: "x", source: "https://example.com/a", date: "not-a-date" }] },
+    { ...researchNote(), evidenceRefs: ["https://foreign.example/b"] },
+    { ...researchNote(), claims: [{ claimKind: "observed_fact", claim: "x", source: "https://foreign.example/b", date: "2026-12-13" }] },
+  ];
+  for (const note of badNotes) {
+    const { ctx } = canonicalCtx(note);
+    await assert.rejects(
+      apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx),
+      (err) => err.code === "APEL_INVALID_ARTIFACT",
+    );
+  }
+  // Prose output (non-object) is denied the same way.
+  const { ctx } = canonicalCtx("Here is my research summary in prose...");
+  await assert.rejects(
+    apelLifecycle.run({ inputKind: "idea_no_evidence", task: "fixture idea" }, ctx),
+    (err) => err.code === "APEL_INVALID_ARTIFACT",
+  );
 });
 
 test("resolvePackageScripts derivation reads on-disk package.json only", () => {
