@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+    "sha256": "98134e7dc4ab6d8e042cd987b7b123e9fea06e1473dd2b56c2d256f713197036",
+    "bytes": 11081
+  },
+  "artifact": {
+    "path": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/pi-product-engineering.html",
+    "sha256": "9bb3de42508a11ecacb462220000d82202bf401b8341c1eba9e2ecc6154863b2",
+    "bytes": 975285
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase architecture connections[7] id \"push-dev\" \"contributor\" -> \"check_ci\" crosses connections[9] id \"version-match\" \"package_json\" -> \"publish_ci\" at [675.6, 458] (segments 4 and 1) — if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "id": "push-dev",
+        "from": "contributor",
+        "to": "check_ci"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "architecture",
+          "collection": "connections",
+          "index": 9,
+          "id": "version-match",
+          "from": "package_json",
+          "to": "publish_ci"
+        },
+        "point": [
+          675.6,
+          458
+        ],
+        "segmentIndex": 4,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/review-4/pi-product-engineering.finalize.json",
+    "summaryReceipt": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/review-4/pi-product-engineering.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T21:29:33.180Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2546,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+    "constraint": "Preserve all semantics and user-fixed geometry. Use references/architecture-layout-repair.md to choose a local repair or connected-scene reflow; edit the existing candidate.",
+    "then": "finalize-once"
+  }
+}

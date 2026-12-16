@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-11T08:34:02.854Z",
+  "specification": {
+    "path": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+    "sha256": "98134e7dc4ab6d8e042cd987b7b123e9fea06e1473dd2b56c2d256f713197036",
+    "bytes": 11081
+  },
+  "artifact": {
+    "path": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/pi-product-engineering.html",
+    "sha256": "9bb3de42508a11ecacb462220000d82202bf401b8341c1eba9e2ecc6154863b2",
+    "bytes": 975285
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/root/.nvm/versions/node/v22.23.4/bin/node",
+        "/root/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+        "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/pi-product-engineering.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "260aa2f5-c5fd-473d-80a3-f78d7d19a162",
+        "stage": "render",
+        "type": "architecture",
+        "input": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+        "output": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/pi-product-engineering.html",
+        "error": "Architecture layout validation failed:\n- [composition/proper-crossing] showcase architecture connections[7] id \"push-dev\" \"contributor\" -> \"check_ci\" crosses connections[9] id \"version-match\" \"package_json\" -> \"publish_ci\" at [675.6, 458] (segments 4 and 1) — if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors.",
+        "diagnostics": [
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase architecture connections[7] id \"push-dev\" \"contributor\" -> \"check_ci\" crosses connections[9] id \"version-match\" \"package_json\" -> \"publish_ci\" at [675.6, 458] (segments 4 and 1) — if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors.",
+            "subject": {
+              "diagramType": "architecture",
+              "collection": "connections",
+              "index": 7,
+              "id": "push-dev",
+              "from": "contributor",
+              "to": "check_ci"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "architecture",
+                "collection": "connections",
+                "index": 9,
+                "id": "version-match",
+                "from": "package_json",
+                "to": "publish_ci"
+              },
+              "point": [
+                675.6,
+                458
+              ],
+              "segmentIndex": 4,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase architecture connections[7] id \"push-dev\" \"contributor\" -> \"check_ci\" crosses connections[9] id \"version-match\" \"package_json\" -> \"publish_ci\" at [675.6, 458] (segments 4 and 1) — if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "id": "push-dev",
+        "from": "contributor",
+        "to": "check_ci"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "architecture",
+          "collection": "connections",
+          "index": 9,
+          "id": "version-match",
+          "from": "package_json",
+          "to": "publish_ci"
+        },
+        "point": [
+          675.6,
+          458
+        ],
+        "segmentIndex": 4,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "if the authored via are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via or fromSide/toSide so the connections use separate corridors"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/review-4/pi-product-engineering.finalize.json",
+    "summaryReceipt": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/review-4/pi-product-engineering.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-11T08:34:05.401Z",
+  "durationMs": 2546,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T21:29:33.180Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}
