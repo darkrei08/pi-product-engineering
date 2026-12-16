@@ -1,0 +1,1398 @@
+{
+  "generated_at": "2026-12-16T15:14:32+00:00",
+  "host": "herdr",
+  "kernel": "Linux 7.0.14-30-pve",
+  "mission": "emergency repository consolidation and server migration readiness",
+  "verdict": "PARTIALLY READY",
+  "repositories": [
+    {
+      "remote": "https://github.com/darkrei08/apt-basilicata-osservatorio-automation.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/apt-basilicata-osservatorio-automation--20261216-154500",
+          "sha": "87b56492307b3fe2e29f080b544b9f823516db7e"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-automation--0-20261216-154500",
+          "sha": "8e4addaafad5faea2fc9852dff5f96cc198d8cc5"
+        },
+        {
+          "branch": "prestaged/untracked/apt-basilicata-osservatorio-automation--20261216-154500",
+          "sha": "eb5646e4d1e4e202d418e280de779cddf5b2e954"
+        },
+        {
+          "branch": "prestaged/worktree/apt-basilicata-osservatorio-automation-docs-archify-readme-20261216-160000",
+          "sha": "42d7685059791215350ee05fb9bfb073da5b460a"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-basilicata-osservatorio-backend.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-backend--0-20261216-154500",
+          "sha": "17f619a46faa5d35f8fca57958f5e3ddc873858a"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-backend-lerd--0-20261216-154500",
+          "sha": "17f619a46faa5d35f8fca57958f5e3ddc873858a"
+        },
+        {
+          "branch": "prestaged/untracked/apt-basilicata-osservatorio-backend--20261216-154500",
+          "sha": "77b4d7436d89d9eefbfc56b3864ed223d70c3b0f"
+        },
+        {
+          "branch": "prestaged/worktree/apt-basilicata-osservatorio-backend-docs-archify-readme-20261216-160000",
+          "sha": "71c4de09cdd4cb845ba8ab7a04058899b14adac0"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-basilicata-osservatorio-frontend.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/apt-basilicata-osservatorio-frontend--20261216-154500",
+          "sha": "979a61ef695b49a78e37ef66b6112ba870cc67e5"
+        },
+        {
+          "branch": "prestaged/snapshot/apt-basilicata-osservatorio-frontend-echarts--20261216-154500",
+          "sha": "d9ec8df4cd62feb4a145c3e6e5cd7bbcfd68b9db"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend--0-20261216-154500",
+          "sha": "c2e94a95ab6cb337a17792e7aa8afceb42ea54ac"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend-echarts--0-20261216-154500",
+          "sha": "c2e94a95ab6cb337a17792e7aa8afceb42ea54ac"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend-readme--0-20261216-154500",
+          "sha": "c2e94a95ab6cb337a17792e7aa8afceb42ea54ac"
+        },
+        {
+          "branch": "prestaged/untracked/apt-basilicata-osservatorio-frontend--20261216-154500",
+          "sha": "2cdd224306670aa71ed7b4a02761b31a5dcbf7f3"
+        },
+        {
+          "branch": "prestaged/worktree/apt-basilicata-osservatorio-frontend-docs-archify-readme-20261216-160000",
+          "sha": "824f86f42b4806d92e3d8081668e6b0c2c7d4bd7"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-basilicata-osservatorio.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/apt-basilicata-osservatorio--20261216-154500",
+          "sha": "f18c05e6daeea51ea3040cad39f3f101258d80c9"
+        },
+        {
+          "branch": "prestaged/stash/apt-basilicata-osservatorio--0-20261216-154500",
+          "sha": "d8a67047e304c0ab561379177deb1bd0e8066ecc"
+        },
+        {
+          "branch": "prestaged/untracked/apt-basilicata-osservatorio--20261216-154500",
+          "sha": "76b7442b30a78dfa4c54ac9b2bf774271624bfcd"
+        },
+        {
+          "branch": "prestaged/worktree/apt-basilicata-osservatorio-docs-archify-readme-20261216-160000",
+          "sha": "339902cf3fcfc0fa0ccdca1e7ef1bd4dc037a247"
+        },
+        {
+          "branch": "prestaged/worktree/apt-basilicata-osservatorio-worktree-clear-valley-7a3a-20261216-160000",
+          "sha": "afd6301e7f830c5e49e9cd07607197f771434abe"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-cache-zot-integration.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/apt-cache-zot-integration--20261216-154200",
+          "sha": "aa145ff53f38f7955771c5c2d1310440302e0ead"
+        },
+        {
+          "branch": "prestaged/worktree/apt-cache-zot-integration-docs-archify-readme-20261216-160000",
+          "sha": "0f0e0d957bb39df0e0c6112555619156f79eed9f"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-cron-albo-pretorio.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/cron-albo-pretorio--20261216-154500",
+          "sha": "ce100487f42838c3eb2d5148b7cb17bcebfdaaf5"
+        },
+        {
+          "branch": "prestaged/stash/cron-albo-pretorio--0-20261216-154500",
+          "sha": "2253a63f1d0b596b372c7145f1ad91d7ec9976f6"
+        },
+        {
+          "branch": "prestaged/stash/cron-albo-pretorio--1-20261216-154500",
+          "sha": "9a01863eee0e95b863f8c8b13606c97143ffda1f"
+        },
+        {
+          "branch": "prestaged/untracked/cron-albo-pretorio--20261216-154500",
+          "sha": "5dc59cebdaa4fe6cb4ac19ca6dc150d08596e8a8"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/apt-zot-cache.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/apt-zot-cache--20261216-154500",
+          "sha": "26e710149e4f58d3d3ab7fa676a703b2b14d4a4c"
+        },
+        {
+          "branch": "prestaged/worktree/apt-zot-cache-docs-archify-readme-20261216-160000",
+          "sha": "fc410fb8f0a8c5fd1f12502160528ad1163b994b"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/cliproxy-stack.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/cliproxy-stack-remote-instance-config-20261216-160000",
+          "sha": "853112260be2e8fbe5e0449a1a30c0ffc05693c8"
+        },
+        {
+          "branch": "prestaged/untracked/cliproxy-stack--20261216-154500",
+          "sha": "0ab1c2ae0c6068e5ac24bd6ce1dbccc1b418aa68"
+        },
+        {
+          "branch": "prestaged/worktree/cliproxy-stack-docs-archify-readme-20261216-160000",
+          "sha": "d158ed9abae9ba02a24061caba5646e419895276"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/cliproxy-store.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/cliproxy-store--20261216-154200",
+          "sha": "374a6ffdfe4c7530703880a3357db8b201445e9f"
+        },
+        {
+          "branch": "prestaged/untracked/cliproxy-store--20261216-154500",
+          "sha": "d9563c9a5951fdd39a6a3d244c3125db76a393e4"
+        },
+        {
+          "branch": "prestaged/worktree/cliproxy-store-docs-archify-readme-20261216-160000",
+          "sha": "8e6b405d34b6bcd3b2565ca7e4bd46608cab9b76"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/cron-alloggiati-web.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/cron-alloggiati-web--20261216-154500",
+          "sha": "46c79e4f8a2f9e503d2b8a794edc2bba8d81a722"
+        },
+        {
+          "branch": "prestaged/snapshot/cron-alloggiati-web-u2--20261216-154500",
+          "sha": "64fe7ea68ee3c8b6aa65d84a252ab6d6928a4a64"
+        },
+        {
+          "branch": "prestaged/untracked/cron-alloggiati-web--20261216-154500",
+          "sha": "a538123d6d50891e30cee6c39bdbd49fc89231c0"
+        },
+        {
+          "branch": "prestaged/untracked/cron-alloggiati-web-u2--20261216-154500",
+          "sha": "5ddce666314511432fbf368c432aa6218432990e"
+        },
+        {
+          "branch": "prestaged/worktree/cron-alloggiati-web-docs-archify-readme-20261216-160000",
+          "sha": "164fc283b3a439b3dceee7a33ff585531fa3e236"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/data-research-stack.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/worktree/data-research-stack-docs-archify-readme-20261216-160000",
+          "sha": "c728238c4973cf5f8839ad721200943c07296476"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/github-starred-portfolio.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/untracked/github-starred-portfolio--20261216-154500",
+          "sha": "d9ee1fc7c4663e55845393f7661f0a5de0d551e7"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/media-distillation-toolkit.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/untracked/media-distillation-toolkit--20261216-154500",
+          "sha": "db7b679a97b837813657dbbfb8fe53f396786f6d"
+        },
+        {
+          "branch": "prestaged/worktree/media-distillation-toolkit-docs-archify-readme-20261216-160000",
+          "sha": "1a43a308aecbb67e25b16d78da1bc32caab7b548"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-companion.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/untracked/pi-companion--20261216-154500",
+          "sha": "3931813417c89479f09ef7df1442eb53bd00ad13"
+        },
+        {
+          "branch": "prestaged/worktree/pi-companion-docs-archify-readme-20261216-160000",
+          "sha": "b1f7a7d1e7b92acf162a928f98cb1c9d215207ab"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-data-search.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/pi-data-search--20261216-154200",
+          "sha": "dcef6e339c8abf74457b5cc1a97aa81510f9250c"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-dotenv.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/stash/pi-dotenv--0-20261216-154500",
+          "sha": "6bb72910344ddfbf2f8e072d0c6fc8ae80469767"
+        },
+        {
+          "branch": "prestaged/stash/pi-dotenv--1-20261216-154500",
+          "sha": "43f3010f9fd4c1c706455571f4a472aad1ef4784"
+        },
+        {
+          "branch": "prestaged/stash/pi-dotenv--2-20261216-154500",
+          "sha": "60eaf33ede39adaa8eb837612985ef698bdad5a0"
+        },
+        {
+          "branch": "prestaged/stash/pi-dotenv--3-20261216-154500",
+          "sha": "45f6abe0d76cec269e332e4f4fafa98d41168474"
+        },
+        {
+          "branch": "prestaged/worktree/pi-dotenv-dev-20261216-160000",
+          "sha": "e76e9811276b08b9cb597300a87ba07f7fd4534b"
+        },
+        {
+          "branch": "prestaged/worktree/pi-dotenv-docs-archify-readme-20261216-160000",
+          "sha": "7025305caf1bf083974b5e616d8ff6f9b09e3f1e"
+        },
+        {
+          "branch": "prestaged/worktree/pi-startup-recovery-20261216-160000",
+          "sha": "fe65a1f0d4f769a512e8a0cbde1ff86cbf6405ab"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-extensible-workflows.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/snapshot/pi-extensible-workflows--20261216-154500",
+          "sha": "7699fa1a1b4caf5ce4c29d83cace8bf67d626c0f"
+        },
+        {
+          "branch": "prestaged/untracked/pi-extensible-workflows--20261216-154500",
+          "sha": "c027ac34e6448841ea188d7d7b4987319d6fb759"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-herdr-orchestration",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-01-20261216-160000",
+          "sha": "cefa8f6aafd1af6563d075969f093d37c32a503c"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-02-20261216-160000",
+          "sha": "901fd85be28b19a85418b2c9408b3a46a4c7bfc0"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-03-20261216-160000",
+          "sha": "355b2d4d59e6b17cdcbe98b0d662a63d91831ce7"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-04-20261216-160000",
+          "sha": "e82ab7140130649160be666f41efe03dc876a4f7"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-05-20261216-160000",
+          "sha": "199b8ec87187b1aa25db4571d3ea4eb4998e4520"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-06-20261216-160000",
+          "sha": "cee8f252ef0939472c4d2da3e8f6b711d04a75b1"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-07-20261216-160000",
+          "sha": "e806137065df97361052d38ad483712f79a513a3"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-08-20261216-160000",
+          "sha": "63ea58dd4c1b159be921c4c34c413665329ef57f"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-09-20261216-160000",
+          "sha": "26ac51980436eb9c71bc33f10c6f213ed18de7a9"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-10-20261216-160000",
+          "sha": "e958e324328057d2d8c8350bbc23d5eb58b8db36"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-11-20261216-160000",
+          "sha": "eb335c5a462c594fe2753e88a150ad4424853e39"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-12-20261216-160000",
+          "sha": "cddda013aa40f6ef522b348d81fa28b6c11f5835"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-13-20261216-160000",
+          "sha": "74bccf3b174fc242bb1a3c037a5318f3713fbb02"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-14-20261216-160000",
+          "sha": "b5914984b1e880a7ac2bcb79aa2155cb17bdea7d"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-320-20261216-160000",
+          "sha": "f45e02034ef1f146b75eea7bcc8c5f4374b15a40"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-321-20261216-160000",
+          "sha": "7f4e793652c18e5e770ce7c6e551843d648e724c"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-322-20261216-160000",
+          "sha": "e791bbb793afe7d327d210f4d209dc338fe6295b"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-323-20261216-160000",
+          "sha": "eaed9addfe1a3ac140eeef86cec27133667de4d9"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-324-20261216-160000",
+          "sha": "0c3e9172475981bf5bbec061e64da1635339c9c3"
+        },
+        {
+          "branch": "prestaged/recovery/pi-herdr-orchestration-eahg-325-20261216-160000",
+          "sha": "ddc69b34a4a6e34fb93bb2f41f030b23b97bb1c1"
+        },
+        {
+          "branch": "prestaged/stash/pi-herdr-orchestration--0-20261216-154500",
+          "sha": "80951b886151d8bc7e79ba4c0aaae857ff5965dc"
+        },
+        {
+          "branch": "prestaged/stash/pi-herdr-orchestration--1-20261216-154500",
+          "sha": "e61702e126cae39d532829dfa269d171306016fa"
+        },
+        {
+          "branch": "prestaged/untracked/pi-herdr-orchestration--20261216-154500",
+          "sha": "d65232b1853937fa496824fcf7ac36856ae46bfc"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-archify-readme-20261216-160000",
+          "sha": "e58fbddc6f02fac57fcb345812ead1b6784e7c42"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-came02-cliop-20261216-160000",
+          "sha": "66937bc8bc1cc7f4be167280932453bd4d4a90de"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-dev-20261216-160000",
+          "sha": "94f5f5602505ec4c64e512bb72e4da6ae17514dd"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-docs-archify-readme-20261216-160000",
+          "sha": "dc61f691696349ea2c633fda8d474b1cfc9682be"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-eahg-01-20261216-160000",
+          "sha": "f917e6e98bbf4ea02d475101059d43ad0f95d46c"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-eahg-02-20261216-160000",
+          "sha": "5eff5c191c9d43652e594731af27741e053b31b9"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-eahg-05-20261216-160000",
+          "sha": "ef576c42822f28eb1c0e6ece099f6c33d18bc1f8"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-init-dev-baseline-20261216-160000",
+          "sha": "6c4f9862ab8c37f0cd6fccd5a84bc7c12f1b0096"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-master-orchestration-reconciliation-20261216-160000",
+          "sha": "3ef7dffc1dc4dc7c0c682bc0b94febc971b082fe"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-release-1.10.0-20261216-160000",
+          "sha": "8b373808d2b4a0c07e9b8c9d15a255932d26ed21"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-241-args-guard-20261216-160000",
+          "sha": "8ebe520dffb7bced906b707db9ac2312564fdd25"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-242-review-scope-20261216-160000",
+          "sha": "502418352e2cc0692de31d83e372d08d44261100"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-243-execution-graph-observability-20261216-160000",
+          "sha": "db891c20cf3ca7616da18276996072bb8dfe99d6"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-244-repo-memory-20261216-160000",
+          "sha": "93751547cbe30a9ea71b29f8be2d9510a3f6d576"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-245-supervision-attach-20261216-160000",
+          "sha": "da7763049665e5b286f09687a8b7057041ac2daf"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-246-live-visibility-20261216-160000",
+          "sha": "e0c46447102a09dbf163834b3d1ead9473ef1f57"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-247-run-history-20261216-160000",
+          "sha": "c3c3ab2949b1248c63a8a17718fa5d2e6e8b2f32"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-260-test-changed-20261216-160000",
+          "sha": "37d57bdada370c04d405bc32d4cc4e77a6411bd0"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-ticket-261-withworktree-capability-20261216-160000",
+          "sha": "0538956ea78a3bfcf239284d7bef339240c4ffcd"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-calm-cloud-51c9-20261216-160000",
+          "sha": "fc72d4454dd2ef47e9036382a04ec0853d523ebb"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-calm-forest-0819-20261216-160000",
+          "sha": "42eace984ef63fc056b70309977ff340270177bf"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-dev-20261216-160000",
+          "sha": "d5dfbd4278b70f26ad8c44a7294bc4061a9b2e9a"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-dev-new-20261216-160000",
+          "sha": "576e30904ff909ab0519b600d9cff1b86d550497"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-out-tipe-20261216-160000",
+          "sha": "3c4ce7a40221cdf5a65056652c8e8a6d2a22e4e0"
+        },
+        {
+          "branch": "prestaged/worktree/pi-herdr-orchestration-worktree-skill-repository-governance-20261216-160000",
+          "sha": "479313171f985e3c24d12d94ae912a3693b73a33"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-model-fit.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/20261216-153755/archive-pre-split-main",
+          "sha": "8349b8d8e725ef14cd12d095176c43ce715eb5c6"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/audit-model-fit-skillopt",
+          "sha": "1df6b9026e55af6d402b9545290b2d6e7ee196f6"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/checkpoint-weekly-recovery-20261214",
+          "sha": "73f35aad472ebb31fd2757523882789fdb6a6950"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-comparison-rubric",
+          "sha": "8c955517a50f4f7753b8fc0cb930348a0d3c457d"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-free-go-model-fit",
+          "sha": "872c3400fe211f753f8411db3471b9a8cf2ed80a"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-live-gateway-model-fit-2026-10-22",
+          "sha": "7103165033f9201d532072863a1fa6bf1143dbbc"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-market-assignment",
+          "sha": "3b2a22636d850e0610932cb54214056b01cdea31"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-memory-docs",
+          "sha": "0e732164f5700d97faf05f9aa0b37c32294b52da"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-rubric-sources",
+          "sha": "55a4f41db08760352c4b7c0050c2eabb4e828cd3"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/docs-weekly-refresh-2026-12-15",
+          "sha": "c4f42fda7a33951d40ee6d70316363680ba1d9bb"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-free-failover-models",
+          "sha": "d2d927b40911f5e8e69bfef40cb39a4d509334e1"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-memory-arbitration-check",
+          "sha": "eca791a882c5192007d5607169c5ffb6c54ac5ed"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-model-routing-wayfinder",
+          "sha": "88fbc234b1c1b1f3e482ad0001bb0ca4643ac62e"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-prompt-cache-optimization",
+          "sha": "39cd3c8fcce1069c30170c92a2b46b25a41cfe1c"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-researched-role-pack",
+          "sha": "f2c41c87cb4929c48f2aeb50cc7119c338de251d"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/feat-runtime-model-refresh-extension",
+          "sha": "cae30829ef24a7dc0d62fd8f4ccdc4ba3ac88df4"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/perf-fast-anything-integration",
+          "sha": "dbdb30aab9a63760b29a9326f389da6a26bdedf9"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-29ceafe2-0076-4cef-b2e7-3bb36fb52734-354afd7b3d80c091",
+          "sha": "b21489f50b1b00e9cef69909f8757ca1cea7f425"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-29ceafe2-0076-4cef-b2e7-3bb36fb52734-37440b5a024eb1d7",
+          "sha": "1de2c1b521968f111fefa9c03cba3a491448ca70"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-2f532b09-e270-4dd2-ae8b-3bbfc7349385-57bec9b87ea4899f",
+          "sha": "3c1baa640837523264458a8b333b46173aa8d484"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-2f532b09-e270-4dd2-ae8b-3bbfc7349385-6dad922684590aec",
+          "sha": "a35329b94aef2eed5e7f463e2df0d04d18bafb41"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-2f532b09-e270-4dd2-ae8b-3bbfc7349385-8daeb93b0e4196bb",
+          "sha": "abd77d649b4bc1351cae169af03a7abceab52a54"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-2f532b09-e270-4dd2-ae8b-3bbfc7349385-e11f3f8ea9234273",
+          "sha": "d81c4986d3aabc9968f191623d4a6a8891df9f7d"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-406610bb-2419-4938-8950-4376907f3eb9-5fb8e466576c5a82",
+          "sha": "d74a6d81e8a02c1f49a8f5a79a303b3ce5df604a"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-406610bb-2419-4938-8950-4376907f3eb9-e4725388d1d4d5af",
+          "sha": "ed8af7f55087780ef1e5e85fa28af3d42f5981f8"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-541f582e-7481-4a41-843f-f817630e9467-06849268de23afaf",
+          "sha": "85398bd3a333f50739d8ebedba7e1c0cf92d0d98"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-541f582e-7481-4a41-843f-f817630e9467-4e136d41e1c63dc8",
+          "sha": "688dfab8c60529eb4e14b68ef5b93951c8de0421"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-541f582e-7481-4a41-843f-f817630e9467-97a4466f6b9817af",
+          "sha": "adb99ce46c948944621dd2dfeef858370b9616ae"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-75dee395-08ad-4a60-abe6-65b7fa9a8fad-0e915ac8bc378c4e",
+          "sha": "291d7991f576dcb02f8f302aa3c96dc8a4dd03c4"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/pi-extensible-workflows-75dee395-08ad-4a60-abe6-65b7fa9a8fad-821465ff82c29bf3",
+          "sha": "3c9683b4cdfdbd2974fe1a6a85ea1a389ed28687"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/release-v0.4.16",
+          "sha": "867e55becffc033973cb53fc6608f018f333018a"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/research-cpa-v812-deltas",
+          "sha": "74dd3bc4389214186fd10bbd7e3922e4dec06064"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/research-data-stack-mcp",
+          "sha": "c71eb5cdc934c4de37b01da4a7c020955dd7d30b"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/research-evidence-inventory",
+          "sha": "74b674c7ca58f78e58f04497488b6f03a8997216"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/research-skillopt-improver",
+          "sha": "1a9d7f36b0876f3c1febf64068f110230aaf9748"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/review-rdd-slices-20261123",
+          "sha": "8e4bfe2a65118be80f1320f309188d0e81ff65f0"
+        },
+        {
+          "branch": "prestaged/recovery/20261216-153755/review-rdd-slices-raw-split",
+          "sha": "99805a406d114ebba8d7b1d44fa3b89f03744bbb"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-product-engineering.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/worktree/pi-product-engineering-docs-archify-readme-20261216-160000",
+          "sha": "39d9e12067da2cbf59fb66a91d29ca85e433940a"
+        },
+        {
+          "branch": "prestaged/worktree/pi-product-engineering-r3-packaging-20261216-160000",
+          "sha": "8ec0e9882e4d263c5b250a4c77466f3ea3e7429e"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-second-brain-backend.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/stash/second-brain-backend--0-20261216-154500",
+          "sha": "c9b74b1a0425fc4c67f4985c5a75c397ca289150"
+        },
+        {
+          "branch": "prestaged/untracked/second-brain-backend--20261216-154500",
+          "sha": "f05fe1db42885a819e78eca20d6e940edce9908d"
+        },
+        {
+          "branch": "prestaged/worktree/second-brain-backend-docs-archify-readme-20261216-160000",
+          "sha": "c7fde77b59d8e16acdbc7289159755e9ed0c0c4c"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-second-brain-shell.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/second-brain-shell--20261216-154200",
+          "sha": "4353a61649d22e4d25f0e36ed5af5e77cfd4c223"
+        },
+        {
+          "branch": "prestaged/snapshot/second-brain-shell--20261216-154500",
+          "sha": "3a5a4cdedc3ef7d942eaefd35f2f455840691912"
+        },
+        {
+          "branch": "prestaged/worktree/second-brain-shell-docs-archify-readme-20261216-160000",
+          "sha": "6f348070246daefb5f5328cdaac0402417e887fe"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-second-brain-stack.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/untracked/second-brain-stack--20261216-154500",
+          "sha": "beef61c351dc3512ddeea723c6cb8cc89370fe79"
+        },
+        {
+          "branch": "prestaged/worktree/second-brain-stack-docs-archify-readme-20261216-160000",
+          "sha": "4fc61a05bd73c8c84057439188d4c874e68c5b5d"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/pi-skill-fit.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/pi-skill-fit--20261216-154200",
+          "sha": "d32b211679d2e0de57542d82b57e22dfbe098fbf"
+        },
+        {
+          "branch": "prestaged/untracked/pi-skill-fit--20261216-154500",
+          "sha": "81c709ffc1295829924e34d8ae06b8939de1bd52"
+        },
+        {
+          "branch": "prestaged/worktree/pi-skill-fit-docs-archify-readme-20261216-160000",
+          "sha": "e505e1f0f3d1bcf72f725781948b1b11a3e056a1"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/polform.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/polform--20261216-154200",
+          "sha": "5f1610782aa4d3c029746915dc22e74ece52c431"
+        },
+        {
+          "branch": "prestaged/snapshot/polform--20261216-154500",
+          "sha": "e95637bad28e4851725c69527c6ae211f8ebd092"
+        },
+        {
+          "branch": "prestaged/worktree/polform-docs-archify-readme-20261216-160000",
+          "sha": "c38f4be2d5cb9985d165f5d4a09917a61fea5ea7"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/proxmox-remote-operations-playbook.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/proxmox-remote-operations-playbook-dev-20261216-160000",
+          "sha": "1a52ca37bdcbd42a06055a96a55bb052cf3fdbb0"
+        },
+        {
+          "branch": "prestaged/worktree/proxmox-remote-operations-playbook-worktree-paperless-20261216-160000",
+          "sha": "639cd7d706060e6ea0c3f6ff85176370ac9ae907"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/realme-GT-Master-edition-RMX3363GDPR_11_F.18_2024062021490080.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/untracked/realme-gt-master-edition-rmx3363gdpr_11_f.18_20240-20261216-154500",
+          "sha": "b08f21480accbca0d78c748c3b407b827e1ef80c"
+        }
+      ]
+    },
+    {
+      "remote": "https://github.com/darkrei08/setup-ai.git",
+      "prestaged_refs": [
+        {
+          "branch": "prestaged/recovery/setup-ai--20261216-154200",
+          "sha": "b5ff848a13a5e0fbb2e13c9111628d379f646c71"
+        },
+        {
+          "branch": "prestaged/stash/setup-ai--0-20261216-154500",
+          "sha": "5d592a6f2a193987709adb6ee63524b7305725d4"
+        },
+        {
+          "branch": "prestaged/stash/setup-ai--1-20261216-154500",
+          "sha": "8f8d195e30aad125bcecd363eba4619a55cbba05"
+        },
+        {
+          "branch": "prestaged/stash/setup-ai--2-20261216-154500",
+          "sha": "5d6bc8fb505c5b0c2664bf6155ce5d986803f8ee"
+        },
+        {
+          "branch": "prestaged/worktree/setup-ai-cert431-20261216-160000",
+          "sha": "4cd97bad26b6432344b3b36ee4b5d6234dec9ef0"
+        },
+        {
+          "branch": "prestaged/worktree/setup-ai-g03-20261216-160000",
+          "sha": "eee746a088fcd005c4bb1cd4171c183b7b4999a1"
+        }
+      ]
+    }
+  ],
+  "preserved_unpushed_branches": {
+    "/root/.herdr/worktrees/cliproxy-stack/remote-instance-config": {
+      "branch": "session/remote-instance-config",
+      "commits": "1",
+      "target": "prestaged/recovery/cliproxy-stack-remote-instance-config-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-01": {
+      "branch": "research/eahg-01-ownership",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-01-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-02": {
+      "branch": "research/eahg-02-contract",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-02-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-03": {
+      "branch": "research/eahg-03-scaffold",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-03-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-04": {
+      "branch": "research/eahg-04-bootstrap",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-04-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-05": {
+      "branch": "research/eahg-05-inventory",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-05-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-06": {
+      "branch": "research/eahg-06-cascades",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-06-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-07": {
+      "branch": "research/eahg-07-skill-matrix",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-07-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-08": {
+      "branch": "research/eahg-08-campaign",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-08-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-09": {
+      "branch": "research/eahg-09-benchmark",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-09-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-10": {
+      "branch": "research/eahg-10-cireview",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-10-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-11": {
+      "branch": "research/eahg-11-relay",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-11-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-12": {
+      "branch": "research/eahg-12-lifecycle",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-12-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-13": {
+      "branch": "research/eahg-13-registry",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-13-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-14": {
+      "branch": "research/eahg-14-handoff",
+      "commits": "4",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-14-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-320": {
+      "branch": "research/eval-320-benjitaylor",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-320-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-321": {
+      "branch": "research/eval-321-anthropics-skills",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-321-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-322": {
+      "branch": "research/eval-322-cookbooks",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-322-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-323": {
+      "branch": "research/eval-323-fastsh",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-323-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-324": {
+      "branch": "research/eval-324-storybook",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-324-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-325": {
+      "branch": "research/eval-325-freehand",
+      "commits": "1",
+      "target": "prestaged/recovery/pi-herdr-orchestration-eahg-325-20261216-160000"
+    },
+    "/root/.herdr/worktrees/proxmox-remote-operations-playbook/dev": {
+      "branch": "docs/36-goal-reconciliation",
+      "commits": "1",
+      "target": "prestaged/recovery/proxmox-remote-operations-playbook-dev-20261216-160000"
+    }
+  },
+  "preserved_worktree_snapshots": {
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-automation/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "7",
+      "target": "prestaged/worktree/apt-basilicata-osservatorio-automation-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-backend/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "12",
+      "target": "prestaged/worktree/apt-basilicata-osservatorio-backend-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-frontend/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/apt-basilicata-osservatorio-frontend-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "11",
+      "target": "prestaged/worktree/apt-basilicata-osservatorio-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio/worktree-clear-valley-7a3a": {
+      "branch": "worktree/clear-valley-7a3a",
+      "files": "1",
+      "target": "prestaged/worktree/apt-basilicata-osservatorio-worktree-clear-valley-7a3a-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-cache-zot-integration/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/apt-cache-zot-integration-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/apt-zot-cache/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/apt-zot-cache-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/cliproxy-stack/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "9",
+      "target": "prestaged/worktree/cliproxy-stack-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/cliproxy-store/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "9",
+      "target": "prestaged/worktree/cliproxy-store-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/cron-alloggiati-web/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "12",
+      "target": "prestaged/worktree/cron-alloggiati-web-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/data-research-stack/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "24",
+      "target": "prestaged/worktree/data-research-stack-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/media-distillation-toolkit/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "7",
+      "target": "prestaged/worktree/media-distillation-toolkit-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-companion/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "20",
+      "target": "prestaged/worktree/pi-companion-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-dotenv/dev": {
+      "branch": "docs/extension-dependency-map",
+      "files": "1",
+      "target": "prestaged/worktree/pi-dotenv-dev-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-dotenv/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/pi-dotenv-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/archify-readme": {
+      "branch": "docs/archify-readme-description",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/came02-cliop": {
+      "branch": "fix/came02-cli-operation",
+      "files": "3",
+      "target": "prestaged/worktree/pi-herdr-orchestration-came02-cliop-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/dev": {
+      "branch": "dev",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-dev-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-01": {
+      "branch": "research/eahg-01-ownership",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-eahg-01-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-02": {
+      "branch": "research/eahg-02-contract",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-eahg-02-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-05": {
+      "branch": "research/eahg-05-inventory",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-eahg-05-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/init-dev-baseline": {
+      "branch": "fix/init-dev-baseline",
+      "files": "7",
+      "target": "prestaged/worktree/pi-herdr-orchestration-init-dev-baseline-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/master-orchestration-reconciliation": {
+      "branch": "feat/master-orchestration-reconciliation",
+      "files": "13",
+      "target": "prestaged/worktree/pi-herdr-orchestration-master-orchestration-reconciliation-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/release-1.10.0": {
+      "branch": "chore/release-1.10.0",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-release-1.10.0-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-241-args-guard": {
+      "branch": "ticket/241-args-guard",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-241-args-guard-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-242-review-scope": {
+      "branch": "ticket/242-review-scope",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-242-review-scope-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-243-execution-graph-observability": {
+      "branch": "ticket/243-execution-graph-observability",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-243-execution-graph-observability-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-244-repo-memory": {
+      "branch": "ticket/244-repo-memory",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-244-repo-memory-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-245-supervision-attach": {
+      "branch": "ticket/245-supervision-attach",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-245-supervision-attach-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-246-live-visibility": {
+      "branch": "fix/live-visibility-remote-state",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-246-live-visibility-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-247-run-history": {
+      "branch": "ticket/247-run-history",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-247-run-history-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-260-test-changed": {
+      "branch": "ticket/260-test-changed",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-260-test-changed-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-261-withworktree-capability": {
+      "branch": "ticket/261-withworktree-capability",
+      "files": "2",
+      "target": "prestaged/worktree/pi-herdr-orchestration-ticket-261-withworktree-capability-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-calm-cloud-51c9": {
+      "branch": "worktree/calm-cloud-51c9",
+      "files": "4",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-calm-cloud-51c9-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-calm-forest-0819": {
+      "branch": "worktree/calm-forest-0819",
+      "files": "4",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-calm-forest-0819-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-dev": {
+      "branch": "HEAD",
+      "files": "4",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-dev-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-dev-new": {
+      "branch": "worktree/dev-new-reconciled",
+      "files": "1",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-dev-new-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-out-tipe": {
+      "branch": "feat/remove-serena",
+      "files": "4",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-out-tipe-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-skill-repository-governance": {
+      "branch": "worktree/skill-repository-governance",
+      "files": "9",
+      "target": "prestaged/worktree/pi-herdr-orchestration-worktree-skill-repository-governance-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "20",
+      "target": "prestaged/worktree/pi-product-engineering-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-product-engineering/r3-packaging": {
+      "branch": "fix/apel-packaging-r3",
+      "files": "1",
+      "target": "prestaged/worktree/pi-product-engineering-r3-packaging-20261216-160000"
+    },
+    "/root/.herdr/worktrees/pi-skill-fit/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "20",
+      "target": "prestaged/worktree/pi-skill-fit-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/polform/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/polform-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/proxmox-remote-operations-playbook/worktree-paperless": {
+      "branch": "feat/di-02-recovery",
+      "files": "2",
+      "target": "prestaged/worktree/proxmox-remote-operations-playbook-worktree-paperless-20261216-160000"
+    },
+    "/root/.herdr/worktrees/second-brain-backend/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "12",
+      "target": "prestaged/worktree/second-brain-backend-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/second-brain-shell/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "6",
+      "target": "prestaged/worktree/second-brain-shell-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/second-brain-stack/docs-archify-readme": {
+      "branch": "docs/archify-readme",
+      "files": "15",
+      "target": "prestaged/worktree/second-brain-stack-docs-archify-readme-20261216-160000"
+    },
+    "/root/.herdr/worktrees/setup-ai-g03": {
+      "branch": "feat/lifecycle-plan-actions",
+      "files": "4",
+      "target": "prestaged/worktree/setup-ai-g03-20261216-160000"
+    },
+    "/root/.herdr/worktrees/setup-ai/cert431": {
+      "branch": "HEAD",
+      "files": "5",
+      "target": "prestaged/worktree/setup-ai-cert431-20261216-160000"
+    }
+  },
+  "preserved_stashes": [
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio",
+      "stash": "stash@{0}",
+      "sha": "d8a67047e304",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-automation",
+      "stash": "stash@{0}",
+      "sha": "8e4addaafad5",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-automation--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-backend",
+      "stash": "stash@{0}",
+      "sha": "17f619a46faa",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-backend--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-backend-lerd",
+      "stash": "stash@{0}",
+      "sha": "17f619a46faa",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-backend-lerd--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-frontend",
+      "stash": "stash@{0}",
+      "sha": "c2e94a95ab6c",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-frontend-echarts",
+      "stash": "stash@{0}",
+      "sha": "c2e94a95ab6c",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend-echarts--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/apt-basilicata-osservatorio-frontend-readme",
+      "stash": "stash@{0}",
+      "sha": "c2e94a95ab6c",
+      "branch": "prestaged/stash/apt-basilicata-osservatorio-frontend-readme--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/cron-albo-pretorio",
+      "stash": "stash@{0}",
+      "sha": "2253a63f1d0b",
+      "branch": "prestaged/stash/cron-albo-pretorio--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/apt/cron-albo-pretorio",
+      "stash": "stash@{1}",
+      "sha": "9a01863eee0e",
+      "branch": "prestaged/stash/cron-albo-pretorio--1-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-dotenv",
+      "stash": "stash@{0}",
+      "sha": "6bb72910344d",
+      "branch": "prestaged/stash/pi-dotenv--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-dotenv",
+      "stash": "stash@{1}",
+      "sha": "43f3010f9fd4",
+      "branch": "prestaged/stash/pi-dotenv--1-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-dotenv",
+      "stash": "stash@{2}",
+      "sha": "60eaf33ede39",
+      "branch": "prestaged/stash/pi-dotenv--2-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-dotenv",
+      "stash": "stash@{3}",
+      "sha": "45f6abe0d76c",
+      "branch": "prestaged/stash/pi-dotenv--3-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-herdr-orchestration",
+      "stash": "stash@{0}",
+      "sha": "80951b886151",
+      "branch": "prestaged/stash/pi-herdr-orchestration--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/pi-herdr-orchestration",
+      "stash": "stash@{1}",
+      "sha": "e61702e126ca",
+      "branch": "prestaged/stash/pi-herdr-orchestration--1-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/second-brain-backend",
+      "stash": "stash@{0}",
+      "sha": "c9b74b1a0425",
+      "branch": "prestaged/stash/second-brain-backend--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/setup-ai",
+      "stash": "stash@{0}",
+      "sha": "5d592a6f2a19",
+      "branch": "prestaged/stash/setup-ai--0-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/setup-ai",
+      "stash": "stash@{1}",
+      "sha": "8f8d195e30aa",
+      "branch": "prestaged/stash/setup-ai--1-20261216-154500"
+    },
+    {
+      "repo": "/root/git/personale/pi.dev/setup-ai",
+      "stash": "stash@{2}",
+      "sha": "5d6bc8fb505c",
+      "branch": "prestaged/stash/setup-ai--2-20261216-154500"
+    }
+  ],
+  "worktrees_still_dirty_on_disk": [
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-automation/docs-archify-readme",
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-backend/docs-archify-readme",
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio-frontend/docs-archify-readme",
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio/docs-archify-readme",
+    "/root/.herdr/worktrees/apt-basilicata-osservatorio/worktree-clear-valley-7a3a",
+    "/root/.herdr/worktrees/apt-cache-zot-integration/docs-archify-readme",
+    "/root/.herdr/worktrees/apt-zot-cache/docs-archify-readme",
+    "/root/.herdr/worktrees/cliproxy-stack/docs-archify-readme",
+    "/root/.herdr/worktrees/cliproxy-store/docs-archify-readme",
+    "/root/.herdr/worktrees/cron-alloggiati-web/docs-archify-readme",
+    "/root/.herdr/worktrees/data-research-stack/docs-archify-readme",
+    "/root/.herdr/worktrees/media-distillation-toolkit/docs-archify-readme",
+    "/root/.herdr/worktrees/pi-companion/docs-archify-readme",
+    "/root/.herdr/worktrees/pi-dotenv/dev",
+    "/root/.herdr/worktrees/pi-dotenv/docs-archify-readme",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/archify-readme",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/came02-cliop",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/dev",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/docs-archify-readme",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-01",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-02",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/eahg-05",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/init-dev-baseline",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/master-orchestration-reconciliation",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/release-1.10.0",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-241-args-guard",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-242-review-scope",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-243-execution-graph-observability",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-244-repo-memory",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-245-supervision-attach",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-246-live-visibility",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-247-run-history",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-260-test-changed",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/ticket-261-withworktree-capability",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-calm-cloud-51c9",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-calm-forest-0819",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-dev",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-dev-new",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-out-tipe",
+    "/root/.herdr/worktrees/pi-herdr-orchestration/worktree-skill-repository-governance",
+    "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme",
+    "/root/.herdr/worktrees/pi-product-engineering/r3-packaging",
+    "/root/.herdr/worktrees/pi-skill-fit/docs-archify-readme",
+    "/root/.herdr/worktrees/polform/docs-archify-readme",
+    "/root/.herdr/worktrees/proxmox-remote-operations-playbook/worktree-paperless",
+    "/root/.herdr/worktrees/second-brain-backend/docs-archify-readme",
+    "/root/.herdr/worktrees/second-brain-shell/docs-archify-readme",
+    "/root/.herdr/worktrees/second-brain-stack/docs-archify-readme",
+    "/root/.herdr/worktrees/setup-ai-g03",
+    "/root/.herdr/worktrees/setup-ai/cert431",
+    "/root/git/personale/apt-cache-zot-integration",
+    "/root/git/personale/apt-zot-cache",
+    "/root/git/personale/apt/apt-basilicata-osservatorio",
+    "/root/git/personale/apt/apt-basilicata-osservatorio-automation",
+    "/root/git/personale/apt/apt-basilicata-osservatorio-backend",
+    "/root/git/personale/apt/apt-basilicata-osservatorio-frontend",
+    "/root/git/personale/apt/apt-basilicata-osservatorio-frontend-echarts",
+    "/root/git/personale/apt/cron-albo-pretorio",
+    "/root/git/personale/apt/cron-alloggiati-web",
+    "/root/git/personale/apt/cron-alloggiati-web-u2",
+    "/root/git/personale/cliproxy/cliproxy-stack",
+    "/root/git/personale/cliproxy/cliproxy-store",
+    "/root/git/personale/github-starred-portfolio",
+    "/root/git/personale/media-distillation-toolkit",
+    "/root/git/personale/pi.dev/pi-companion",
+    "/root/git/personale/pi.dev/pi-dotenv",
+    "/root/git/personale/pi.dev/pi-extensible-workflows",
+    "/root/git/personale/pi.dev/pi-herdr-orchestration",
+    "/root/git/personale/pi.dev/pi-skill-fit",
+    "/root/git/personale/pi.dev/second-brain-backend",
+    "/root/git/personale/pi.dev/second-brain-shell",
+    "/root/git/personale/pi.dev/second-brain-stack",
+    "/root/git/personale/polform",
+    "/root/git/personale/realme-GT-Master-edition-RMX3363GDPR_11_F.18_2024062021490080"
+  ],
+  "not_in_git": {
+    "pi_live_config": "/root/.pi/agent",
+    "credential_files_never_committed": [
+      "/root/.pi/agent/auth.json",
+      "/root/.pi/agent/cliproxyapi.json (mode 0600)",
+      "/root/.pi/agent/mcp-auth.json",
+      "/root/.pi/agent/ha.json (if present)"
+    ],
+    "pi_sessions": "/root/.pi/agent/sessions (26 session logs, machine-local)",
+    "herdr_state": "/root/.herdr (worktrees + eahg-backup)",
+    "installed_package_clones": "/root/.pi/agent/git"
+  },
+  "recovery_commands": [
+    "git clone <remote> && git fetch origin 'refs/heads/prestaged/*:refs/remotes/origin/prestaged/*'",
+    "git branch <name> origin/prestaged/<ref>    # inspect any preserved state",
+    "git show <branch>:<path>                     # read a preserved file without checking it out",
+    "cd /root/git/personale/pi.dev/pi-dotenv && ./setup_env.sh --setup   # rebuild ~/.pi/agent on a new host"
+  ],
+  "secrets_policy": {
+    "pushed_scan": "pre-push grep for private-key headers, GitHub/npm/OpenAI/Slack tokens, AWS keys, inline passwords/API keys",
+    "flagged_files": 0,
+    "skipped_files": "third-party cryptodome test fixtures (false positives) were excluded from the media-distillation snapshot"
+  },
+  "snapshot_pass": {
+    "first_pass_at": "2026-12-16T16:00Z",
+    "concurrent_sessions_active": true,
+    "note": "Other active Pi/Herdr sessions keep producing work. States present at the first pass are preserved as prestaged/* refs; worktrees listed in worktrees_still_dirty_on_disk may have changed after that pass. Re-run docs/migration/preserve-worktrees.sh immediately before shutdown to capture the final state; it is idempotent and non-destructive.",
+    "rerun_script": "docs/migration/preserve-worktrees.sh"
+  },
+  "verbatim_reconciled": {
+    "worktree": "/root/.herdr/worktrees/pi-model-fit/dev",
+    "state": "clean; its work was committed by a concurrent session as 16717c3531f9 and pushed to origin/dev"
+  }
+}
