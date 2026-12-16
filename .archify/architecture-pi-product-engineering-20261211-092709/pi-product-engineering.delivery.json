@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "aaf8218e-de4d-436b-8010-da9868ae0780",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/candidate.json",
+  "output": "/root/.herdr/worktrees/pi-product-engineering/docs-archify-readme/.archify/architecture-pi-product-engineering-20261211-092709/pi-product-engineering.html",
+  "specification": {
+    "sha256": "8647b99feb9e8d8403dd44d219e89fd35166089e6fb852d23c16d73579639a77",
+    "bytes": 10954
+  },
+  "artifact": {
+    "sha256": "9bb3de42508a11ecacb462220000d82202bf401b8341c1eba9e2ecc6154863b2",
+    "bytes": 975285
+  }
+}
